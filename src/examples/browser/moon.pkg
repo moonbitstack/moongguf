@@ -8,10 +8,7 @@ import {
 }
 
 options(
-  link: {
-    "js": {
-      "exports": [ "encodings", "value_types", "sample_file", "inspect_hex" ],
-      "format": "esm",
-    },
-  },
+  link: { "js": { "format": "esm" } },
 )
+
+pkgtype(kind: "foreign_library")

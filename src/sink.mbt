@@ -77,7 +77,7 @@ fn Sink::count(self : Sink, n : UInt64) -> Unit {
 
 ///|
 fn Sink::raw(self : Sink, bytes : BytesView) -> Unit {
-  self.buffer.write_bytes(bytes)
+  self.buffer.write_bytesview(bytes)
 }
 
 ///|
@@ -85,7 +85,7 @@ fn Sink::raw(self : Sink, bytes : BytesView) -> Unit {
 fn Sink::text(self : Sink, text : String) -> Unit {
   let bytes = @utf8.encode(text)
   self.count(bytes.length().to_uint64())
-  self.buffer.write_bytes(bytes[:])
+  self.buffer.write_bytesview(bytes[:])
 }
 
 ///|

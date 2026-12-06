@@ -4,6 +4,7 @@
 ///|
 /// Every encoding `ggml` defines, in the order of its number: the code, the
 /// name a dump prints, the block size, and the bytes a block takes.
+#export_name("encodings")
 pub fn encodings() -> String {
   let rows = @moongguf.GgmlType::all().map(fn(kind) {
     Json::object({
@@ -20,6 +21,7 @@ pub fn encodings() -> String {
 ///|
 /// The thirteen kinds a metadata value can be, by number and by the name a dump
 /// prints.
+#export_name("value_types")
 pub fn value_types() -> String {
   let rows = []
   for code in 0..<13 {
@@ -33,6 +35,7 @@ pub fn value_types() -> String {
 /// A small file built here, as hex, so that the page has something to parse
 /// before a reader pastes a file of their own. It holds six metadata pairs,
 /// one of them an array of arrays, and three tensors of three encodings.
+#export_name("sample_file")
 pub fn sample_file() -> String {
   build_sample() catch {
     _ => ""
@@ -92,6 +95,7 @@ fn build_sample() -> String raise @moongguf.Refused {
 /// part sits, what every metadata pair holds, and where each tensor's bytes
 /// start. A refusal comes back as `{"ok": false, "error": "..."}` so the page
 /// can show what went wrong rather than a blank panel.
+#export_name("inspect_hex")
 pub fn inspect_hex(text : String) -> String {
   let bytes = match unhex(text) {
     Ok(bytes) => bytes
