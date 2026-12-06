@@ -1,7 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#17150f"/>
-  <rect x="6" y="13" width="3.6" height="6" rx="1" fill="#b57d05"/>
-  <rect x="10.6" y="13" width="9.4" height="6" rx="1" fill="#0d7566"/>
-  <rect x="21" y="13" width="3.4" height="6" rx="1" fill="#6446d0"/>
-  <rect x="25.4" y="13" width="2.2" height="6" rx="1" fill="#b03055"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>moongguf</title>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#17150f" stroke="#363126" stroke-width="2"/>
+  <rect x="13" y="15" width="11" height="10" rx="2.5" fill="#d99b16"/>
+  <rect x="27" y="15" width="24" height="10" rx="2.5" fill="#0d7566"/>
+  <rect x="13" y="29" width="22" height="9" rx="2.5" fill="#c94f31"/>
+  <rect x="38" y="29" width="13" height="9" rx="2.5" fill="#e8dfc8"/>
+  <rect x="13" y="42" width="38" height="7" rx="2.5" fill="#e8dfc8" fill-opacity="0.72"/>
 </svg>
