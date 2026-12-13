@@ -102,7 +102,7 @@
             <p>One package. Files, metadata tables, tensor indexes and the bytes behind them, with a refusal for everything that is not a GGUF file.</p>
             <p style="margin-top: 12px; font-size: 13px; color: var(--ink-3)">
               Written from <code>pkg.generated.mbti</code> and the source comments
-              on every build: 82 public names, in three groups.
+              on every build: 83 public names, in three groups.
             </p>
           </header>
           <article class="api-entry" data-track
@@ -331,6 +331,10 @@ belongs to the tensor is returned, padding and all dropped.</p>
 <div class="member" id="file-to_json" data-name="file::to_json">
 <pre class="sig">pub fn File::to_json(Self) -&gt; @json.Json</pre>
 
+</div>
+<div class="member" id="file-to_json_string" data-name="file::to_json_string">
+<pre class="sig">pub fn File::to_json_string(Self, indent? : Int32) -&gt; String</pre>
+<p>Serialize the JSON description of a GGUF file using <code>moonjson</code>.</p>
 </div>
 <div class="member" id="file-version" data-name="file::version">
 <pre class="sig">pub fn File::version(Self) -&gt; Version</pre>
