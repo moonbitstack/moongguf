@@ -3,4 +3,6 @@
 // The specification: https://github.com/ggml-org/ggml/blob/master/docs/gguf.md
 import {
   "moonbitlang/core/encoding/utf8",
+  "moonbitstack/moonvar/fixed",
+  "moonbitstack/moonjson",
 }

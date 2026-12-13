@@ -89,6 +89,7 @@ pub fn File::tensor(Self, StringView) -> Tensor?
 pub fn File::tensor_count(Self) -> Int32
 pub fn File::tensors(Self) -> ArrayView[Tensor]
 pub fn File::to_json(Self) -> @json.Json
+pub fn File::to_json_string(Self, indent? : Int32) -> String
 pub fn File::version(Self) -> Version
 pub impl @json.ToJson for File
 

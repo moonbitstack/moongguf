@@ -25,43 +25,36 @@ fn Sink::u8(self : Sink, n : UInt64) -> Unit {
 }
 
 ///|
-fn Sink::u16(self : Sink, n : UInt64) -> Unit {
+fn Sink::fixed_order(self : Sink) -> @fixed.Order {
   match self.order {
-    Little => self.buffer.write_uint16_le(n.to_uint16())
-    Big => self.buffer.write_uint16_be(n.to_uint16())
+    Little => @fixed.Order::Little
+    Big => @fixed.Order::Big
   }
+}
+
+///|
+fn Sink::u16(self : Sink, n : UInt64) -> Unit {
+  @fixed.write_u16(self.buffer, n.to_int(), order=self.fixed_order())
 }
 
 ///|
 fn Sink::u32(self : Sink, n : UInt32) -> Unit {
-  match self.order {
-    Little => self.buffer.write_uint_le(n)
-    Big => self.buffer.write_uint_be(n)
-  }
+  @fixed.write_u32(self.buffer, n, order=self.fixed_order())
 }
 
 ///|
 fn Sink::u64(self : Sink, n : UInt64) -> Unit {
-  match self.order {
-    Little => self.buffer.write_uint64_le(n)
-    Big => self.buffer.write_uint64_be(n)
-  }
+  @fixed.write_u64(self.buffer, n, order=self.fixed_order())
 }
 
 ///|
 fn Sink::f32(self : Sink, x : Float) -> Unit {
-  match self.order {
-    Little => self.buffer.write_float_le(x)
-    Big => self.buffer.write_float_be(x)
-  }
+  @fixed.write_f32(self.buffer, x, order=self.fixed_order())
 }
 
 ///|
 fn Sink::f64(self : Sink, x : Double) -> Unit {
-  match self.order {
-    Little => self.buffer.write_double_le(x)
-    Big => self.buffer.write_double_be(x)
-  }
+  @fixed.write_f64(self.buffer, x, order=self.fixed_order())
 }
 
 ///|

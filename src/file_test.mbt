@@ -27,4 +27,7 @@ test "a file made here reads back" {
   assert_eq(tensor.byte_length(), 96L)
   assert_eq(back.data("blk.0.weight").unwrap().length(), 96)
   assert_eq(back.encode(), bytes)
+  let json_text = back.to_json_string()
+  assert_true(json_text.contains("GGUF.version"))
+  assert_true(json_text.contains("blk.0.weight"))
 }

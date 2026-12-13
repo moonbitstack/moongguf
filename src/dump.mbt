@@ -83,6 +83,12 @@ pub impl ToJson for File with fn to_json(self) {
 pub extend File with ToJson::{to_json}
 
 ///|
+/// Serialize the JSON description of a GGUF file using `moonjson`.
+pub fn File::to_json_string(self : File, indent? : Int32) -> String {
+  @moonjson.dumps(self.to_json(), indent?)
+}
+
+///|
 /// How many kinds deep an array goes, innermost last, the way a dump spells an
 /// array's type as `[UINT32]` or `[ARRAY, STRING]`.
 fn chain(kind : ValueType, items : Array[Value]) -> Array[Json] {

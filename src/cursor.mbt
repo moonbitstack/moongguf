@@ -37,46 +37,28 @@ fn Cursor::u8(self : Cursor) -> UInt32 raise Refused {
 }
 
 ///|
-fn Cursor::u16(self : Cursor) -> UInt32 raise Refused {
-  let piece = self.take(2)
+fn Cursor::fixed_order(self : Cursor) -> @fixed.Order {
   match self.order {
-    Little => piece[0].to_uint() | (piece[1].to_uint() << 8)
-    Big => piece[1].to_uint() | (piece[0].to_uint() << 8)
+    Little => @fixed.Order::Little
+    Big => @fixed.Order::Big
   }
+}
+
+///|
+fn Cursor::u16(self : Cursor) -> UInt32 raise Refused {
+  @fixed.read_u16(self.take(2), order=self.fixed_order())
+  .unwrap()
+  .reinterpret_as_uint()
 }
 
 ///|
 fn Cursor::u32(self : Cursor) -> UInt32 raise Refused {
-  let piece = self.take(4)
-  let mut n = 0U
-  match self.order {
-    Little =>
-      for i in 0..<4 {
-        n = n | (piece[i].to_uint() << (i * 8))
-      }
-    Big =>
-      for i in 0..<4 {
-        n = n | (piece[i].to_uint() << ((3 - i) * 8))
-      }
-  }
-  n
+  @fixed.read_u32(self.take(4), order=self.fixed_order()).unwrap()
 }
 
 ///|
 fn Cursor::u64(self : Cursor) -> UInt64 raise Refused {
-  let piece = self.take(8)
-  let mut n = 0UL
-  match self.order {
-    Little =>
-      for i in 0..<8 {
-        n = n | (piece[i].to_uint64() << (i * 8))
-      }
-    Big =>
-      for i in 0..<8 {
-        n = n | (piece[i].to_uint64() << ((7 - i) * 8))
-      }
-  }
-  n
+  @fixed.read_u64(self.take(8), order=self.fixed_order()).unwrap()
 }
 
 ///|
@@ -116,6 +98,6 @@ fn Cursor::text(self : Cursor, limits : Limits) -> String raise Refused {
   let at = self.at.to_int64()
   let run = self.run(limits)
   @utf8.decode(run) catch {
-    @utf8.Malformed(_) => raise Malformed(at~)
+    _ => raise Malformed(at~)
   }
 }
