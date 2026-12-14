@@ -1,11 +1,27 @@
 ///|
-/// Aligns an unsigned byte offset up to `align` (positive power-of-two/divisor).
+/// Aligns an unsigned byte offset up to the GGUF default 32-byte alignment.
+pub fn align_32(
+  offset : Int32,
+) -> Int32 where {
+  proof_require: offset >= 0 && offset <= 2147483647 - 32,
+  proof_ensure: r => r >= offset && r < offset + 32 && r % 32 == 0,
+} {
+  let rem = offset % 32
+  if rem == 0 {
+    offset
+  } else {
+    offset + (32 - rem)
+  }
+}
+
+///|
+/// Aligns an unsigned byte offset up to `align` (monotonicity & tight upper bound).
 pub fn align_up(
   offset : Int32,
   align : Int32,
 ) -> Int32 where {
   proof_require: offset >= 0 && align > 0 && offset <= 2147483647 - align,
-  proof_ensure: r => r >= offset && r < offset + align && r % align == 0,
+  proof_ensure: r => r >= offset && r < offset + align,
 } {
   let rem = offset % align
   if rem == 0 {

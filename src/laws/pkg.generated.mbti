@@ -2,6 +2,8 @@
 package "moonbitstack/moongguf/laws"
 
 // Values
+pub fn align_32(Int32) -> Int32
+
 pub fn align_up(Int32, Int32) -> Int32
 
 pub fn valid_span(Int32, Int32, Int32) -> Bool
