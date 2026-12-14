@@ -184,6 +184,14 @@ let file = @moongguf.File::parse(bytes[:], limits=small)
 debug_inspect(file.meta().count() <= 64, content="true")
 ```
 
+## Conformance
+
+`moongguf` is verified against the GGUF v1–v3 specification and Python `gguf`:
+
+- **Bidirectional interop**: `scripts/check_interop.py` tests every metadata value type and tensor layout both ways against pinned `gguf`.
+- **Real model checks**: `scripts/check_models.py` verifies metadata and tensor tables against real GGUF model files.
+- **Mutation & formal laws**: `scripts/mutation_check.py` runs 8 deliberate mutations, and `src/laws` proves alignment and span-bounds invariants (`moon prove src/laws`).
+
 ## Licence
 
 Apache-2.0. See [LICENSE](LICENSE).

@@ -49,6 +49,12 @@ jobs:
       - name: moon test (all backends)
         run: moon test --target all
 
+      - name: formal proof (moon prove)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y z3
+          moon prove src/laws
+
       - name: examples run
         if: runner.os == 'Linux'
         run: |
@@ -89,7 +95,7 @@ jobs:
 
   # The reference implementation, the vectors it produced, and the two real
   # models. Every piece is pinned: `gguf` by version, the models by digest.
-  reference:
+  conformance:
     permissions:
       contents: read
     runs-on: ubuntu-26.04
