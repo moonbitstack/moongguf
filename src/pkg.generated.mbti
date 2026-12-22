@@ -4,6 +4,7 @@ package "moonbitstack/moongguf"
 import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
+  "moonbitstack/moonvar/slice",
 }
 
 // Values
@@ -46,6 +47,21 @@ pub fn Refused::to_string(Self) -> String
 pub impl Show for Refused
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ArchMeta {
+  arch : String
+  context_length : UInt64?
+  embedding_length : UInt64?
+  block_count : UInt64?
+  head_count : UInt64?
+  head_count_kv : UInt64?
+  rope_freq_base : Double?
+  expert_count : UInt64?
+  expert_used_count : UInt64?
+  ssm_state_size : UInt64?
+}
+pub fn ArchMeta::from_meta(Meta) -> Self?
+
 #derive(Eq, @debug.Debug)
 pub(all) enum ByteOrder {
   Little
@@ -139,6 +155,7 @@ pub fn GgmlType::code(Self) -> UInt32
 pub fn GgmlType::is_quantized(Self) -> Bool
 pub fn GgmlType::name(Self) -> String
 pub fn GgmlType::of(UInt32) -> Self?
+pub fn GgmlType::row_bytes(Self, Int32) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Header {
@@ -156,9 +173,19 @@ pub(all) struct Limits {
   depth : Int32
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) struct LoraMeta {
+  adapter_type : String?
+  lora_alpha : Double?
+  base_model : String?
+}
+pub fn LoraMeta::from_meta(Meta) -> Self
+
 pub struct Meta {
   // private fields
 }
+#alias("_[_]")
+pub fn Meta::at(Self, StringView) -> Value?
 pub fn Meta::contains(Self, StringView) -> Bool
 pub fn Meta::count(Self) -> Int32
 pub fn Meta::entries(Self) -> ArrayView[Entry]
@@ -166,10 +193,54 @@ pub fn Meta::entry(Self, StringView) -> Entry?
 pub fn Meta::flag(Self, StringView) -> Bool?
 pub fn Meta::float(Self, StringView) -> Double?
 pub fn Meta::get(Self, StringView) -> Value?
+pub fn Meta::get_arr(Self, StringView) -> Array[Value]?
+pub fn Meta::get_bool(Self, StringView) -> Bool?
+pub fn Meta::get_f32(Self, StringView) -> Double?
+pub fn Meta::get_str(Self, StringView) -> String?
+pub fn Meta::get_u32(Self, StringView) -> UInt32?
+pub fn Meta::get_u64(Self, StringView) -> UInt64?
 pub fn Meta::int(Self, StringView) -> Int64?
 pub fn Meta::items(Self, StringView) -> Array[Value]?
 pub fn Meta::text(Self, StringView) -> String?
 pub fn Meta::uint(Self, StringView) -> UInt64?
+
+pub struct PagedFile {
+  src : &@slice.ByteSource
+  inner : File
+}
+pub fn PagedFile::file(Self) -> File
+pub fn PagedFile::open(&@slice.ByteSource, limits? : Limits, max_index_bytes? : Int32) -> Self raise Refused
+pub fn PagedFile::read_slice(Self, StringView, offset? : Int64, len~ : Int64) -> Bytes raise Refused
+pub fn PagedFile::read_tensor(Self, StringView) -> Bytes raise Refused
+pub fn PagedFile::source_length(Self) -> Int64
+
+pub struct ShardGroup {
+  shards : Array[File]
+  index : Map[String, Int32]
+}
+pub fn ShardGroup::data(Self, StringView) -> BytesView?
+pub fn ShardGroup::locate(Self, StringView) -> (Int32, Tensor)?
+pub fn ShardGroup::new(Array[File]) -> Self raise Refused
+pub fn ShardGroup::tensor_count(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ShardName {
+  stem : String
+  index : Int32
+  total : Int32
+}
+pub fn ShardName::format(Self) -> String
+pub fn ShardName::parse(StringView) -> Self?
+
+pub struct StreamBuilder {
+  file : File
+  sink : (BytesView) -> Unit raise Refused
+  mut header_written : Bool
+  mut next_idx : Int32
+}
+pub fn StreamBuilder::new(File, (BytesView) -> Unit raise Refused) -> Self
+pub fn StreamBuilder::write_header(Self) -> Unit raise Refused
+pub fn StreamBuilder::write_tensor(Self, BytesView) -> Unit raise Refused
 
 #derive(Eq, @debug.Debug)
 pub struct Tensor {
@@ -241,6 +312,16 @@ pub(all) enum Version {
 }
 pub fn Version::code(Self) -> UInt32
 pub fn Version::of(UInt32) -> Self?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VocabMeta {
+  model : String?
+  tokens : Array[String]
+  bos_token_id : UInt64?
+  eos_token_id : UInt64?
+  chat_template : String?
+}
+pub fn VocabMeta::from_meta(Meta) -> Self
 
 // Type aliases
 

@@ -78,6 +78,7 @@
 <li><span class="group">Errors</span></li>
 <li><a href="#refused">Refused</a></li>
 <li><span class="group">Types and methods</span></li>
+<li><a href="#archmeta">ArchMeta</a></li>
 <li><a href="#byteorder">ByteOrder</a></li>
 <li><a href="#entry">Entry</a></li>
 <li><a href="#extent">Extent</a></li>
@@ -85,11 +86,17 @@
 <li><a href="#ggmltype">GgmlType</a></li>
 <li><a href="#header">Header</a></li>
 <li><a href="#limits">Limits</a></li>
+<li><a href="#lorameta">LoraMeta</a></li>
 <li><a href="#meta">Meta</a></li>
+<li><a href="#pagedfile">PagedFile</a></li>
+<li><a href="#shardgroup">ShardGroup</a></li>
+<li><a href="#shardname">ShardName</a></li>
+<li><a href="#streambuilder">StreamBuilder</a></li>
 <li><a href="#tensor">Tensor</a></li>
 <li><a href="#value">Value</a></li>
 <li><a href="#valuetype">ValueType</a></li>
 <li><a href="#version">Version</a></li>
+<li><a href="#vocabmeta">VocabMeta</a></li>
           </ol>
         </aside>
 
@@ -102,7 +109,7 @@
             <p>One package. Files, metadata tables, tensor indexes and the bytes behind them, with a refusal for everything that is not a GGUF file.</p>
             <p style="margin-top: 12px; font-size: 13px; color: var(--ink-3)">
               Written from <code>pkg.generated.mbti</code> and the source comments
-              on every build: 83 public names, in three groups.
+              on every build: 115 public names, in three groups.
             </p>
           </header>
           <article class="api-entry" data-track
@@ -154,6 +161,28 @@ expected at and the position found.</p>
 <li><code>Empty</code></li>
 </ul>
 <p>The error is a <code>Show</code>: its text is what a caller prints.</p>
+</article>
+<article class="api-entry" data-track id="archmeta" data-name="archmeta">
+<h3><span class="kind">struct</span>ArchMeta</h3>
+<p>Typed view over common GGUF architecture hyperparameters keyed by <code>general.architecture</code>.</p>
+<pre class="sig">pub(all) struct ArchMeta {</pre>
+<ul class="variants">
+<li><code>arch : String</code></li>
+<li><code>context_length : UInt64?</code></li>
+<li><code>embedding_length : UInt64?</code></li>
+<li><code>block_count : UInt64?</code></li>
+<li><code>head_count : UInt64?</code></li>
+<li><code>head_count_kv : UInt64?</code></li>
+<li><code>rope_freq_base : Double?</code></li>
+<li><code>expert_count : UInt64?</code></li>
+<li><code>expert_used_count : UInt64?</code></li>
+<li><code>ssm_state_size : UInt64?</code></li>
+</ul>
+<p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+<div class="member" id="archmeta-from_meta" data-name="archmeta::from_meta">
+<pre class="sig">pub fn ArchMeta::from_meta(Meta) -&gt; Self?</pre>
+<p>Extract standard architecture metadata from <code>meta</code> without hand-typing magic key strings.</p>
+</div>
 </article>
 <article class="api-entry" data-track id="byteorder" data-name="byteorder">
 <h3><span class="kind">enum</span>ByteOrder</h3>
@@ -422,6 +451,11 @@ format's own tooling prints, and the one on the variant.</p>
 <p>The encoding a file's number names, or <code>None</code> for a number this version of
 the format does not define.</p>
 </div>
+<div class="member" id="ggmltype-row_bytes" data-name="ggmltype::row_bytes">
+<pre class="sig">pub fn GgmlType::row_bytes(Self, Int32) -&gt; Int32</pre>
+<p>Number of bytes occupied by a single row of <code>cols</code> elements in this encoding.
+<code>cols</code> is rounded up to a whole number of blocks if not already aligned.</p>
+</div>
 </article>
 <article class="api-entry" data-track id="header" data-name="header">
 <h3><span class="kind">struct</span>Header</h3>
@@ -453,6 +487,21 @@ make can tighten one without guessing at the rest. Going past one is
 </ul>
 <p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
 </article>
+<article class="api-entry" data-track id="lorameta" data-name="lorameta">
+<h3><span class="kind">struct</span>LoraMeta</h3>
+<p>Typed view over LoRA adapter metadata (<code>adapter.*</code>).</p>
+<pre class="sig">pub(all) struct LoraMeta {</pre>
+<ul class="variants">
+<li><code>adapter_type : String?</code></li>
+<li><code>lora_alpha : Double?</code></li>
+<li><code>base_model : String?</code></li>
+</ul>
+<p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+<div class="member" id="lorameta-from_meta" data-name="lorameta::from_meta">
+<pre class="sig">pub fn LoraMeta::from_meta(Meta) -&gt; Self</pre>
+<p>Extract LoRA adapter metadata from <code>meta</code>.</p>
+</div>
+</article>
 <article class="api-entry" data-track id="meta" data-name="meta">
 <h3><span class="kind">struct</span>Meta</h3>
 <p>The metadata table: pairs in the order the file holds them, with a lookup
@@ -465,6 +514,10 @@ merges are easier to read in the order they were written.</p>
 <ul class="variants">
 <li><code>// private fields</code></li>
 </ul>
+<div class="member" id="meta-at" data-name="meta::at">
+<pre class="sig">pub fn Meta::at(Self, StringView) -&gt; Value?</pre>
+<p>Index lookup returning the value under <code>key</code>, or <code>None</code> when absent.</p>
+</div>
 <div class="member" id="meta-contains" data-name="meta::contains">
 <pre class="sig">pub fn Meta::contains(Self, StringView) -&gt; Bool</pre>
 <p>Whether the table has that key.</p>
@@ -493,6 +546,30 @@ merges are easier to read in the order they were written.</p>
 <pre class="sig">pub fn Meta::get(Self, StringView) -&gt; Value?</pre>
 <p>The value under a key.</p>
 </div>
+<div class="member" id="meta-get_arr" data-name="meta::get_arr">
+<pre class="sig">pub fn Meta::get_arr(Self, StringView) -&gt; Array[Value]?</pre>
+<p>Convenience alias for <code>Meta::items</code>.</p>
+</div>
+<div class="member" id="meta-get_bool" data-name="meta::get_bool">
+<pre class="sig">pub fn Meta::get_bool(Self, StringView) -&gt; Bool?</pre>
+<p>Convenience alias for <code>Meta::flag</code>.</p>
+</div>
+<div class="member" id="meta-get_f32" data-name="meta::get_f32">
+<pre class="sig">pub fn Meta::get_f32(Self, StringView) -&gt; Double?</pre>
+<p>Convenience alias for <code>Meta::float</code>.</p>
+</div>
+<div class="member" id="meta-get_str" data-name="meta::get_str">
+<pre class="sig">pub fn Meta::get_str(Self, StringView) -&gt; String?</pre>
+<p>Convenience alias for <code>Meta::text</code>.</p>
+</div>
+<div class="member" id="meta-get_u32" data-name="meta::get_u32">
+<pre class="sig">pub fn Meta::get_u32(Self, StringView) -&gt; UInt32?</pre>
+<p>Convenience accessor returning the unsigned value narrowed to <code>UInt32</code> when it fits.</p>
+</div>
+<div class="member" id="meta-get_u64" data-name="meta::get_u64">
+<pre class="sig">pub fn Meta::get_u64(Self, StringView) -&gt; UInt64?</pre>
+<p>Convenience alias for <code>Meta::uint</code>.</p>
+</div>
 <div class="member" id="meta-int" data-name="meta::int">
 <pre class="sig">pub fn Meta::int(Self, StringView) -&gt; Int64?</pre>
 <p>The number under a key when it is stored as a signed kind and fits 64 bits.</p>
@@ -509,6 +586,105 @@ merges are easier to read in the order they were written.</p>
 <pre class="sig">pub fn Meta::uint(Self, StringView) -&gt; UInt64?</pre>
 <p>The number under a key when it is stored as an unsigned kind; <code>None</code>
 otherwise, a negative signed number included.</p>
+</div>
+</article>
+<article class="api-entry" data-track id="pagedfile" data-name="pagedfile">
+<h3><span class="kind">struct</span>PagedFile</h3>
+<p>Lazily indexed GGUF file backed by a 64-bit <code>@slice.ByteSource</code>, allowing
+metadata inspection and random tensor/slice reads on files larger than 2 GiB.</p>
+<pre class="sig">pub struct PagedFile {</pre>
+<ul class="variants">
+<li><code>src : &amp;@slice.ByteSource</code></li>
+<li><code>inner : File</code></li>
+</ul>
+<div class="member" id="pagedfile-file" data-name="pagedfile::file">
+<pre class="sig">pub fn PagedFile::file(Self) -&gt; File</pre>
+<p>Return the underlying metadata/index <code>File</code> descriptor.</p>
+</div>
+<div class="member" id="pagedfile-open" data-name="pagedfile::open">
+<pre class="sig">pub fn PagedFile::open(&amp;@slice.ByteSource, limits? : Limits, max_index_bytes? : Int32) -&gt; Self raise Refused</pre>
+<p>Open a GGUF file from a 64-bit <code>@slice.ByteSource</code> by reading only its header,
+metadata table, and tensor index (capped by <code>max_index_bytes</code>).</p>
+</div>
+<div class="member" id="pagedfile-read_slice" data-name="pagedfile::read_slice">
+<pre class="sig">pub fn PagedFile::read_slice(Self, StringView, offset? : Int64, len~ : Int64) -&gt; Bytes raise Refused</pre>
+<p>Read <code>len</code> bytes starting at <code>offset</code> within tensor <code>name</code> from the backing source.</p>
+</div>
+<div class="member" id="pagedfile-read_tensor" data-name="pagedfile::read_tensor">
+<pre class="sig">pub fn PagedFile::read_tensor(Self, StringView) -&gt; Bytes raise Refused</pre>
+<p>Read the full byte payload of tensor <code>name</code> on demand from the backing source.</p>
+</div>
+<div class="member" id="pagedfile-source_length" data-name="pagedfile::source_length">
+<pre class="sig">pub fn PagedFile::source_length(Self) -&gt; Int64</pre>
+<p>Return the total byte length of the backing source.</p>
+</div>
+</article>
+<article class="api-entry" data-track id="shardgroup" data-name="shardgroup">
+<h3><span class="kind">struct</span>ShardGroup</h3>
+<p>Aggregated view across multiple GGUF shard <code>File</code> headers exposing unified tensor lookup.</p>
+<pre class="sig">pub struct ShardGroup {</pre>
+<ul class="variants">
+<li><code>shards : Array[File]</code></li>
+<li><code>index : Map[String, Int32]</code></li>
+</ul>
+<div class="member" id="shardgroup-data" data-name="shardgroup::data">
+<pre class="sig">pub fn ShardGroup::data(Self, StringView) -&gt; BytesView?</pre>
+<p>Return the raw tensor bytes for <code>name</code> from whichever shard stores it.</p>
+</div>
+<div class="member" id="shardgroup-locate" data-name="shardgroup::locate">
+<pre class="sig">pub fn ShardGroup::locate(Self, StringView) -&gt; (Int32, Tensor)?</pre>
+<p>Return the shard index and <code>Tensor</code> descriptor for <code>name</code>, or <code>None</code> when absent.</p>
+</div>
+<div class="member" id="shardgroup-new" data-name="shardgroup::new">
+<pre class="sig">pub fn ShardGroup::new(Array[File]) -&gt; Self raise Refused</pre>
+<p>Construct a <code>ShardGroup</code> across <code>shards</code>, refusing duplicate tensor names.</p>
+</div>
+<div class="member" id="shardgroup-tensor_count" data-name="shardgroup::tensor_count">
+<pre class="sig">pub fn ShardGroup::tensor_count(Self) -&gt; Int32</pre>
+<p>Return the total number of distinct tensors indexed across all shards.</p>
+</div>
+</article>
+<article class="api-entry" data-track id="shardname" data-name="shardname">
+<h3><span class="kind">struct</span>ShardName</h3>
+<p>Parsed multi-part GGUF shard naming descriptor <code>&lt;stem&gt;-NNNNN-of-NNNNN.gguf</code>.</p>
+<pre class="sig">pub(all) struct ShardName {</pre>
+<ul class="variants">
+<li><code>stem : String</code></li>
+<li><code>index : Int32</code></li>
+<li><code>total : Int32</code></li>
+</ul>
+<p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+<div class="member" id="shardname-format" data-name="shardname::format">
+<pre class="sig">pub fn ShardName::format(Self) -&gt; String</pre>
+<p>Format a canonical multi-part GGUF shard filename (<code>&lt;stem&gt;-00001-of-0000N.gguf</code>).</p>
+</div>
+<div class="member" id="shardname-parse" data-name="shardname::parse">
+<pre class="sig">pub fn ShardName::parse(StringView) -&gt; Self?</pre>
+<p>Parse a canonical multi-part GGUF shard filename, returning <code>None</code> if it does not match.</p>
+</div>
+</article>
+<article class="api-entry" data-track id="streambuilder" data-name="streambuilder">
+<h3><span class="kind">struct</span>StreamBuilder</h3>
+<p>Incremental streaming GGUF v3 writer that emits the padded index header once and
+then streams each tensor's bytes and alignment padding directly to a callback sink.</p>
+<pre class="sig">pub struct StreamBuilder {</pre>
+<ul class="variants">
+<li><code>file : File</code></li>
+<li><code>sink : (BytesView) -&gt; Unit raise Refused</code></li>
+<li><code>mut header_written : Bool</code></li>
+<li><code>mut next_idx : Int32</code></li>
+</ul>
+<div class="member" id="streambuilder-new" data-name="streambuilder::new">
+<pre class="sig">pub fn StreamBuilder::new(File, (BytesView) -&gt; Unit raise Refused) -&gt; Self</pre>
+<p>Create a <code>StreamBuilder</code> wrapping <code>file</code>'s metadata and pre-declared tensor index.</p>
+</div>
+<div class="member" id="streambuilder-write_header" data-name="streambuilder::write_header">
+<pre class="sig">pub fn StreamBuilder::write_header(Self) -&gt; Unit raise Refused</pre>
+<p>Emit the GGUF v3 header, metadata table, tensor index, and alignment padding.</p>
+</div>
+<div class="member" id="streambuilder-write_tensor" data-name="streambuilder::write_tensor">
+<pre class="sig">pub fn StreamBuilder::write_tensor(Self, BytesView) -&gt; Unit raise Refused</pre>
+<p>Stream the payload bytes for the next indexed tensor, followed by zero alignment padding.</p>
 </div>
 </article>
 <article class="api-entry" data-track id="tensor" data-name="tensor">
@@ -690,6 +866,23 @@ another tool's has to agree on.</p>
 <div class="member" id="version-of" data-name="version::of">
 <pre class="sig">pub fn Version::of(UInt32) -&gt; Self?</pre>
 <p>The version a number names, or <code>None</code> for a number the format never had.</p>
+</div>
+</article>
+<article class="api-entry" data-track id="vocabmeta" data-name="vocabmeta">
+<h3><span class="kind">struct</span>VocabMeta</h3>
+<p>Typed view over GGUF tokenizer metadata (<code>tokenizer.ggml.*</code>).</p>
+<pre class="sig">pub(all) struct VocabMeta {</pre>
+<ul class="variants">
+<li><code>model : String?</code></li>
+<li><code>tokens : Array[String]</code></li>
+<li><code>bos_token_id : UInt64?</code></li>
+<li><code>eos_token_id : UInt64?</code></li>
+<li><code>chat_template : String?</code></li>
+</ul>
+<p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+<div class="member" id="vocabmeta-from_meta" data-name="vocabmeta::from_meta">
+<pre class="sig">pub fn VocabMeta::from_meta(Meta) -&gt; Self</pre>
+<p>Extract tokenizer metadata from <code>meta</code>.</p>
 </div>
 </article>
         </div>

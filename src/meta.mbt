@@ -121,6 +121,52 @@ pub fn Meta::items(self : Meta, key : StringView) -> Array[Value]? {
 }
 
 ///|
+/// Index lookup returning the value under `key`, or `None` when absent.
+#alias("_[_]")
+pub fn Meta::at(self : Meta, key : StringView) -> Value? {
+  self.get(key)
+}
+
+///|
+/// Convenience alias for `Meta::text`.
+pub fn Meta::get_str(self : Meta, key : StringView) -> String? {
+  self.text(key)
+}
+
+///|
+/// Convenience accessor returning the unsigned value narrowed to `UInt32` when it fits.
+pub fn Meta::get_u32(self : Meta, key : StringView) -> UInt32? {
+  match self.uint(key) {
+    Some(n) => if n <= 0xFFFF_FFFFUL { Some(n.to_uint()) } else { None }
+    None => None
+  }
+}
+
+///|
+/// Convenience alias for `Meta::uint`.
+pub fn Meta::get_u64(self : Meta, key : StringView) -> UInt64? {
+  self.uint(key)
+}
+
+///|
+/// Convenience alias for `Meta::float`.
+pub fn Meta::get_f32(self : Meta, key : StringView) -> Double? {
+  self.float(key)
+}
+
+///|
+/// Convenience alias for `Meta::flag`.
+pub fn Meta::get_bool(self : Meta, key : StringView) -> Bool? {
+  self.flag(key)
+}
+
+///|
+/// Convenience alias for `Meta::items`.
+pub fn Meta::get_arr(self : Meta, key : StringView) -> Array[Value]? {
+  self.items(key)
+}
+
+///|
 /// Put a value under a key, replacing one already there. A pair made here has
 /// no position in a file yet, so its `at` is -1.
 fn Meta::set(self : Meta, key : String, value : Value) -> Unit {

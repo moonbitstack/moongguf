@@ -156,6 +156,15 @@ pub fn GgmlType::of(code : UInt32) -> GgmlType? {
 }
 
 ///|
+/// Number of bytes occupied by a single row of `cols` elements in this encoding.
+/// `cols` is rounded up to a whole number of blocks if not already aligned.
+pub fn GgmlType::row_bytes(self : GgmlType, cols : Int32) -> Int32 {
+  let row = self.row_of()
+  let blocks = (cols + row.block - 1) / row.block
+  blocks * row.bytes
+}
+
+///|
 /// Every encoding the table holds, in `ggml`'s order.
 pub fn GgmlType::all() -> Array[GgmlType] {
   rows.map(fn(row) { row.kind })

@@ -1,6 +1,6 @@
 name = "moonbitstack/moongguf"
 
-version = "0.1.6"
+version = "0.1.7"
 
 readme = "README.md"
 
@@ -33,7 +33,6 @@ keywords = [
   "binary-format",
   "little-endian",
   "mmap",
-  "moonbit",
 ]
 
 description = "GGUF model files for MoonBit: metadata, the tensor index and the weights, read and written."
