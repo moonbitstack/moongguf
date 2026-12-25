@@ -1,9 +1,10 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moongguf"
 
 import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
+  "moonbitstack/moonknob",
   "moonbitstack/moonvar/slice",
 }
 
@@ -81,9 +82,7 @@ pub(all) struct Extent {
   length : Int64
 }
 
-pub struct File {
-  // private fields
-}
+type File
 pub fn File::add(Self, Tensor, BytesView) -> Unit raise Refused
 pub fn File::add_index(Self, Tensor) -> Unit raise Refused
 pub fn File::alignment(Self) -> UInt32
@@ -172,6 +171,8 @@ pub(all) struct Limits {
   items : Int32
   depth : Int32
 }
+#callsite(autofill(loc))
+pub fn Limits::resolve(limits? : Self, entries? : Int32, tensors? : Int32, text? : Int32, items? : Int32, depth? : Int32, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self raise Refused
 
 #derive(Eq, @debug.Debug)
 pub(all) struct LoraMeta {
@@ -181,9 +182,7 @@ pub(all) struct LoraMeta {
 }
 pub fn LoraMeta::from_meta(Meta) -> Self
 
-pub struct Meta {
-  // private fields
-}
+type Meta
 #alias("_[_]")
 pub fn Meta::at(Self, StringView) -> Value?
 pub fn Meta::contains(Self, StringView) -> Bool
@@ -243,9 +242,7 @@ pub fn StreamBuilder::write_header(Self) -> Unit raise Refused
 pub fn StreamBuilder::write_tensor(Self, BytesView) -> Unit raise Refused
 
 #derive(Eq, @debug.Debug)
-pub struct Tensor {
-  // private fields
-}
+type Tensor
 pub fn Tensor::at(Self) -> Int64
 pub fn Tensor::byte_length(Self) -> Int64 raise Refused
 pub fn Tensor::data(Self) -> BytesView?

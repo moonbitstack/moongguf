@@ -18,13 +18,13 @@ pub(all) struct Extent {
 /// row the innermost loop walks, so a matrix of 4096 rows of 11008 values is
 /// `[11008, 4096]` and takes `11008 * 4096 * 2` bytes as `f16`.
 #derive(Eq, Debug)
-pub struct Tensor {
-  priv name : String
-  priv kind : GgmlType
-  priv dims : Array[UInt64]
-  priv offset : UInt64
-  priv at : Int64
-  priv data : BytesView?
+struct Tensor {
+  name : String
+  kind : GgmlType
+  dims : Array[UInt64]
+  offset : UInt64
+  at : Int64
+  data : BytesView?
 }
 
 ///|

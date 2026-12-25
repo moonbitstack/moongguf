@@ -35,3 +35,43 @@ pub let limits : Limits = {
   items: 16_777_216,
   depth: 8,
 }
+
+///|
+/// Merge preset, `limits`, and flat overrides via `@moonknob` three-tier
+/// precedence (`Preset < Config < Flat`), settling conflicts with `clash`.
+#callsite(autofill(loc))
+pub fn Limits::resolve(
+  limits~ : Limits = limits,
+  entries? : Int32,
+  tensors? : Int32,
+  text? : Int32,
+  items? : Int32,
+  depth? : Int32,
+  wins~ : @moonknob.Wins = Extra,
+  clash~ : @moonknob.OnClash[Limits] = Ignore,
+  loc~ : SourceLoc,
+) -> Limits raise Refused {
+  let merge = @moonknob.Merge::new(wins)
+  let e = merge.pick("entries", limits.entries, entries)
+  let t = merge.pick("tensors", limits.tensors, tensors)
+  let s = merge.pick("text", limits.text, text)
+  let i = merge.pick("items", limits.items, items)
+  let d = merge.pick("depth", limits.depth, depth)
+  let merged : Limits = { entries: e, tensors: t, text: s, items: i, depth: d, }
+  if merged.entries < 0 {
+    raise Entries(limit=0, got=merged.entries)
+  }
+  if merged.tensors < 0 {
+    raise Tensors(limit=0, got=merged.tensors)
+  }
+  if merged.text < 0 {
+    raise Text(limit=0, got=merged.text)
+  }
+  if merged.items < 0 {
+    raise Items(limit=0, got=merged.items)
+  }
+  if merged.depth < 0 {
+    raise Nesting(limit=0, got=merged.depth)
+  }
+  merge.settle(clash, limits, merged, "Limits::resolve", loc~)
+}

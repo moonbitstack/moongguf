@@ -8,14 +8,14 @@
 /// no more. A file too large for one `Bytes` is read in two parts: the index
 /// from the head of the file, and each tensor's bytes as they are needed,
 /// which `shard` takes a view of.
-pub struct File {
-  priv bytes : BytesView
-  priv mut header : Header
-  priv meta : Meta
-  priv tensors : Array[Tensor]
-  priv order : ByteOrder
-  priv mut alignment : UInt32
-  priv data_start : Int64
+struct File {
+  bytes : BytesView
+  mut header : Header
+  meta : Meta
+  tensors : Array[Tensor]
+  order : ByteOrder
+  mut alignment : UInt32
+  data_start : Int64
 }
 
 ///|

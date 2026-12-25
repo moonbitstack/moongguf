@@ -19,9 +19,9 @@ pub(all) struct Entry {
 /// Order is kept because writing the table back in another order would change
 /// the file, and because the order often says something — a vocabulary and its
 /// merges are easier to read in the order they were written.
-pub struct Meta {
-  priv entries : Array[Entry]
-  priv index : Map[String, Int32]
+struct Meta {
+  entries : Array[Entry]
+  index : Map[String, Int32]
 }
 
 ///|
