@@ -1,6 +1,6 @@
 name = "moonbitstack/moongguf"
 
-version = "0.1.8"
+version = "0.1.9"
 
 readme = "README.md"
 
@@ -40,7 +40,7 @@ description = "GGUF model files for MoonBit: metadata, the tensor index and the 
 source = "src"
 
 import {
-  "moonbitstack/moonvar@0.4.0",
-  "moonbitstack/moonjson@0.6.1",
+  "moonbitstack/moonvar@0.5.0",
+  "moonbitstack/moonjson@0.7.0",
   "moonbitstack/moonknob@0.4.0",
 }
