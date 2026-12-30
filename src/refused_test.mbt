@@ -114,8 +114,8 @@ test "a value type outside the thirteen is refused" {
 
 ///|
 test "a tensor encoding outside the table is refused" {
-  let bytes = bare(1UL, 0UL).text("t").u32(1U).u64(4UL).u32(44U).u64(0UL).done()
-  assert_eq(refused(bytes), Some(@moongguf.Unencoded(got=44U)))
+  let bytes = bare(1UL, 0UL).text("t").u32(1U).u64(4UL).u32(50U).u64(0UL).done()
+  assert_eq(refused(bytes), Some(@moongguf.Unencoded(got=50U)))
 }
 
 ///|
@@ -187,13 +187,13 @@ test "a tensor row that is not whole blocks is refused" {
 }
 
 ///|
-test "more dimensions than ggml holds are refused" {
-  let mut raw = bare(1UL, 0UL).text("t").u32(5U)
-  for _ in 0..<5 {
+test "more dimensions than limits.max_ndim holds are refused" {
+  let mut raw = bare(1UL, 0UL).text("t").u32(9U)
+  for _ in 0..<9 {
     raw = raw.u64(2UL)
   }
   let bytes = raw.u32(0U).u64(0UL).done()
-  assert_eq(refused(bytes), Some(@moongguf.Dims(limit=4, got=5)))
+  assert_eq(refused(bytes), Some(@moongguf.Dims(limit=8, got=9)))
 }
 
 ///|

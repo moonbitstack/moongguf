@@ -1,0 +1,34 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moongguf/convert"
+
+import {
+  "moonbitstack/moongguf",
+  "moonbitstack/moonsft",
+}
+
+// Values
+pub fn ggml_to_sft_dtype(@moongguf.GgmlType) -> @moonsft.DType?
+
+pub fn gguf_to_sft_stream(&@moongguf.Catalog, (StringView) -> Bytes raise @moongguf.Refused, mapper? : &NameMapper, sink~ : (BytesView) -> Unit raise @moongguf.Refused) -> Unit raise @moongguf.Refused
+
+pub fn sft_to_ggml_dtype(@moonsft.DType) -> @moongguf.GgmlType?
+
+pub fn sft_to_gguf_stream(@moonsft.ShardReader, meta? : Map[String, String], mapper? : &NameMapper, alignment? : UInt32, sink~ : (BytesView) -> Unit raise @moongguf.Refused) -> Unit raise @moongguf.Refused
+
+// Errors
+
+// Types and methods
+pub struct DefaultMapper {
+}
+pub fn DefaultMapper::new() -> Self
+pub fn DefaultMapper::to_gguf(Self, String) -> String
+pub fn DefaultMapper::to_sft(Self, String) -> String
+pub impl NameMapper for DefaultMapper
+
+// Type aliases
+
+// Traits
+pub(open) trait NameMapper {
+  fn to_gguf(Self, String) -> String
+  fn to_sft(Self, String) -> String
+}

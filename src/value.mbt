@@ -2,7 +2,7 @@
 /// The thirteen kinds of value a metadata entry can hold, numbered as the file
 /// numbers them. The numbers are the format's, and one of them, `Array`, says
 /// the value is a list whose own entries share a kind.
-#derive(Eq, Debug)
+#derive(Eq, Compare, Hash, Debug, ToJson, FromJson)
 pub(all) enum ValueType {
   UInt8
   Int8

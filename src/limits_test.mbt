@@ -71,4 +71,31 @@ test "Limits::resolve rejects negative ceilings" {
     @moongguf.Nesting(limit=0, got=-5) => ()
     _ => fail("unexpected error for depth")
   }
+  try {
+    let _ = @moongguf.Limits::resolve(max_ndim=-1)
+    fail("expected Dims error")
+  } catch {
+    @moongguf.Dims(limit=0, got=-1) => ()
+    _ => fail("unexpected error for max_ndim")
+  }
+}
+
+///|
+test "5D tensor parses with default max_ndim=8 and is refused with max_ndim=4" {
+  let file = @moongguf.File::new()
+  let t = @moongguf.Tensor::new(name="t5", kind=F32, dims=[
+    2UL, 2UL, 1UL, 1UL, 1UL,
+  ])
+  file.add(t, Bytes::make(16, b'\x00')[:])
+  let raw = file.encode()
+  let parsed = @moongguf.File::parse(raw[:])
+  assert_eq(parsed["t5"].unwrap().dims().length(), 5)
+  let tight = @moongguf.Limits::resolve(max_ndim=4)
+  let rejected = try {
+    let _ = @moongguf.File::parse(raw[:], limits=tight)
+    false
+  } catch {
+    err => err.is_exceeded()
+  }
+  assert_eq(rejected, true)
 }

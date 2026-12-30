@@ -1,6 +1,6 @@
 name = "moonbitstack/moongguf"
 
-version = "0.1.9"
+version = "0.2.0"
 
 readme = "README.md"
 
@@ -33,6 +33,16 @@ keywords = [
   "binary-format",
   "little-endian",
   "mmap",
+  "imatrix",
+  "sharding",
+  "safetensors",
+  "bitnet",
+  "microscaling",
+  "mxfp4",
+  "mxfp6",
+  "mxfp8",
+  "k-quants",
+  "i-quants",
 ]
 
 description = "GGUF model files for MoonBit: metadata, the tensor index and the weights, read and written."
@@ -40,7 +50,9 @@ description = "GGUF model files for MoonBit: metadata, the tensor index and the 
 source = "src"
 
 import {
-  "moonbitstack/moonvar@0.5.0",
-  "moonbitstack/moonjson@0.7.0",
-  "moonbitstack/moonknob@0.4.0",
+  "moonbitstack/moonvar@0.6.0",
+  "moonbitstack/moonjson@0.8.0",
+  "moonbitstack/moonknob@0.5.0",
+  "moonbitstack/moonnum@0.7.0",
+  "moonbitstack/moonsft@0.2.0",
 }

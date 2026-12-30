@@ -56,8 +56,27 @@ pub(all) suberror Refused {
   Short(name~ : String, want~ : Int64, got~ : Int64)
   /// The whole file does not fit one `Bytes`.
   Large(limit~ : Int32, got~ : Int64)
+  /// A resource or parsing budget was exceeded.
+  Exceeded(kind~ : String, limit~ : Int32, got~ : Int32)
   /// A metadata key is empty.
   Empty
+}
+
+///|
+/// Return `true` when this error represents a quota/budget limit being exceeded
+/// rather than malformed input (homomorphic to `moonward.ErrorClass`).
+pub fn Refused::is_exceeded(self : Refused) -> Bool {
+  match self {
+    Entries(_)
+    | Tensors(_)
+    | Text(_)
+    | Items(_)
+    | Nesting(_)
+    | Dims(_)
+    | Large(_)
+    | Exceeded(_) => true
+    _ => false
+  }
 }
 
 ///|
@@ -104,6 +123,8 @@ pub impl Show for Refused with fn output(self, logger) {
       logger.write_string("\{name} takes \{want} bytes, \{got} given")
     Large(limit~, got~) =>
       logger.write_string("a file of \{got} bytes past \{limit}")
+    Exceeded(kind~, limit~, got~) =>
+      logger.write_string("\{kind} quota exceeded: \{got} past \{limit}")
     Empty => logger.write_string("a metadata key is empty")
   }
 }

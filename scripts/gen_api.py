@@ -21,7 +21,7 @@ INTRO = (
     "One package. Files, metadata tables, tensor indexes and the bytes behind "
     "them, with a refusal for everything that is not a GGUF file."
 )
-SECTIONS = ["Values", "Errors", "Types and methods"]
+SECTIONS = ["Values", "Errors", "Types and methods", "Traits"]
 
 DECL = re.compile(
     r"^pub(?:\((?:all|open)\))?\s+(fn(?:\[[^\]]*\])?|let|struct|enum|suberror|trait|type)\s+([A-Za-z_]\w*(?:::[A-Za-z_]\w*)?)"
@@ -103,7 +103,7 @@ def items_of() -> list[dict]:
             else:
                 block["variants"].append(line.strip())
             continue
-        found = re.match(r"pub(?:\((?:all|open)\))?\s+(enum|struct|suberror)\s+(\w+)", line)
+        found = re.match(r"^(?:pub(?:\((?:all|open)\))?\s+)?(enum|struct|suberror|trait|type)\s+(\w+)", line)
         if found:
             block = {
                 "kind": found.group(1),
@@ -208,7 +208,7 @@ def render() -> None:
     items = items_of()
     names, impls = declared()
 
-    types = [i for i in items if i["kind"] in ("enum", "struct", "suberror")]
+    types = [i for i in items if i["kind"] in ("enum", "struct", "suberror", "trait", "type")]
     fns = [i for i in items if i["kind"] == "fn"]
     values = [i for i in items if i["kind"] == "let"]
     methods: dict[str, list[dict]] = {}
@@ -265,6 +265,31 @@ def render() -> None:
                 body.append("</ul>")
                 for trait in traits.get(item["name"], []):
                     body.append(prose(f"The error is a `{trait}`: its text is what a caller prints."))
+                body.append("</article>")
+
+        if section == "Traits":
+            for item in types:
+                if item["section"] != "Traits":
+                    continue
+                nav.append(
+                    f'<li><a href="#{anchor(item["name"])}">{html.escape(item["name"])}</a></li>'
+                )
+            for item in types:
+                if item["section"] != "Traits":
+                    continue
+                body.append(
+                    f'<article class="api-entry" data-track id="{anchor(item["name"])}" data-name="{item["name"].lower()}">'
+                )
+                body.append(
+                    f'<h3><span class="kind">trait</span>{html.escape(item["name"])}</h3>'
+                )
+                body.append(prose(docs.get(item["name"], "")))
+                body.append(sig(item["sig"] + (" {" if item["variants"] else "")))
+                if item["variants"]:
+                    body.append('<ul class="variants">')
+                    for variant in item["variants"]:
+                        body.append(f"<li><code>{html.escape(variant)}</code></li>")
+                    body.append("</ul>")
                 body.append("</article>")
 
         if section == "Types and methods":

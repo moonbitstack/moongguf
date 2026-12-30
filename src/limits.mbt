@@ -23,6 +23,9 @@ pub(all) struct Limits {
   /// room for the format's allowance without letting a file recurse without
   /// end.
   depth : Int32
+  /// Maximum number of tensor dimensions allowed. Standard ggml tensors use
+  /// up to 4; raising this allows 5D/6D+ tensors when needed.
+  max_ndim : Int32
 }
 
 ///|
@@ -34,6 +37,20 @@ pub let limits : Limits = {
   text: 1_048_576,
   items: 16_777_216,
   depth: 8,
+  max_ndim: 8,
+}
+
+///|
+/// Construct a `Limits` value starting from the default preset.
+pub fn Limits::new(
+  entries~ : Int32 = limits.entries,
+  tensors~ : Int32 = limits.tensors,
+  text~ : Int32 = limits.text,
+  items~ : Int32 = limits.items,
+  depth~ : Int32 = limits.depth,
+  max_ndim~ : Int32 = limits.max_ndim,
+) -> Limits {
+  { entries, tensors, text, items, depth, max_ndim, }
 }
 
 ///|
@@ -47,6 +64,7 @@ pub fn Limits::resolve(
   text? : Int32,
   items? : Int32,
   depth? : Int32,
+  max_ndim? : Int32,
   wins~ : @moonknob.Wins = Extra,
   clash~ : @moonknob.OnClash[Limits] = Ignore,
   loc~ : SourceLoc,
@@ -57,7 +75,15 @@ pub fn Limits::resolve(
   let s = merge.pick("text", limits.text, text)
   let i = merge.pick("items", limits.items, items)
   let d = merge.pick("depth", limits.depth, depth)
-  let merged : Limits = { entries: e, tensors: t, text: s, items: i, depth: d, }
+  let nd = merge.pick("max_ndim", limits.max_ndim, max_ndim)
+  let merged : Limits = {
+    entries: e,
+    tensors: t,
+    text: s,
+    items: i,
+    depth: d,
+    max_ndim: nd,
+  }
   if merged.entries < 0 {
     raise Entries(limit=0, got=merged.entries)
   }
@@ -72,6 +98,9 @@ pub fn Limits::resolve(
   }
   if merged.depth < 0 {
     raise Nesting(limit=0, got=merged.depth)
+  }
+  if merged.max_ndim < 0 {
+    raise Dims(limit=0, got=merged.max_ndim)
   }
   merge.settle(clash, limits, merged, "Limits::resolve", loc~)
 }

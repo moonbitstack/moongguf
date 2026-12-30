@@ -25,14 +25,26 @@ test "every encoding keeps the number the format gave it" {
   assert_eq(@moongguf.Q1_0.code(), 41U)
   assert_eq(@moongguf.Q2_0.code(), 42U)
   assert_eq(@moongguf.F8_E4M3.code(), 43U)
+  assert_eq(@moongguf.F8_E5M2.code(), 44U)
+  assert_eq(@moongguf.MXFP6_E2M3.code(), 45U)
+  assert_eq(@moongguf.MXFP6_E3M2.code(), 46U)
+  assert_eq(@moongguf.MXFP8_E4M3.code(), 47U)
+  assert_eq(@moongguf.MXFP8_E5M2.code(), 48U)
+  assert_eq(@moongguf.UE8M0.code(), 49U)
 }
 
 ///|
 test "a number names its encoding back, and the withdrawn ones name nothing" {
   assert_eq(@moongguf.GgmlType::of(14U), Some(@moongguf.Q6_K))
   assert_eq(@moongguf.GgmlType::of(43U), Some(@moongguf.F8_E4M3))
+  assert_eq(@moongguf.GgmlType::of(44U), Some(@moongguf.F8_E5M2))
+  assert_eq(@moongguf.GgmlType::of(45U), Some(@moongguf.MXFP6_E2M3))
+  assert_eq(@moongguf.GgmlType::of(46U), Some(@moongguf.MXFP6_E3M2))
+  assert_eq(@moongguf.GgmlType::of(47U), Some(@moongguf.MXFP8_E4M3))
+  assert_eq(@moongguf.GgmlType::of(48U), Some(@moongguf.MXFP8_E5M2))
+  assert_eq(@moongguf.GgmlType::of(49U), Some(@moongguf.UE8M0))
   // 4 and 5 were withdrawn, as were the repacked variants 31 to 33 and 36 to 38.
-  for code in [4U, 5U, 31U, 32U, 33U, 36U, 37U, 38U, 44U, 99U] {
+  for code in [4U, 5U, 31U, 32U, 33U, 36U, 37U, 38U, 50U, 99U] {
     assert_eq(@moongguf.GgmlType::of(code), None)
   }
 }
@@ -82,11 +94,22 @@ test "an encoding with one value per block is not a quantised one" {
 ///|
 test "the table holds every encoding once" {
   let all = @moongguf.GgmlType::all()
-  assert_eq(all.length(), 36)
+  assert_eq(all.length(), 42)
   let seen : Map[UInt32, Bool] = Map([])
   for kind in all {
     assert_eq(seen.contains(kind.code()), false)
     seen.set(kind.code(), true)
     assert_eq(@moongguf.GgmlType::of(kind.code()), Some(kind))
   }
+}
+
+///|
+test "storage_bytes uses 64-bit arithmetic for large element counts" {
+  assert_eq(@moongguf.F32.storage_bytes(1_000_000_000L), 4_000_000_000L)
+  assert_eq(@moongguf.MXFP4.storage_bytes(32L), 17L)
+  assert_eq(@moongguf.MXFP6_E2M3.storage_bytes(32L), 25L)
+  assert_eq(@moongguf.MXFP8_E4M3.storage_bytes(32L), 33L)
+  assert_eq(@moongguf.MXFP8_E5M2.storage_bytes(64L), 66L)
+  assert_eq(@moongguf.UE8M0.storage_bytes(10L), 10L)
+  assert_eq(@moongguf.F32.storage_bytes(0L), 0L)
 }

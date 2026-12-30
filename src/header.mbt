@@ -5,7 +5,7 @@ pub let magic : Bytes = b"GGUF"
 ///|
 /// The version of the format a file was written in. Versions 1 and 2 are read;
 /// 3 is read and written.
-#derive(Eq, Debug)
+#derive(Eq, Compare, Hash, Debug, ToJson, FromJson)
 pub(all) enum Version {
   V1
   V2

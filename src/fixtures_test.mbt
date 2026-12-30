@@ -164,7 +164,7 @@ test "one tensor of every encoding, at the offsets the format lays out" {
     assert_eq(tensor.extent().length, length)
     offset = offset + (length + 31L) / 32L * 32L
   }
-  assert_eq(file.tensor_count(), @moongguf.GgmlType::all().length() - 2)
+  assert_eq(file.tensor_count(), @moongguf.GgmlType::all().length() - 8)
 }
 
 ///|

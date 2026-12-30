@@ -1,4 +1,16 @@
 ///|
+/// Unified read-only catalog contract shared by in-memory `File`, single-file
+/// `PagedFile`, in-memory `ShardGroup`, and lazy multi-shard `PagedShardReader`.
+pub(open) trait Catalog {
+  fn meta(Self) -> Meta
+  fn tensor(Self, StringView) -> Tensor?
+  fn tensor_count(Self) -> Int32
+  fn tensors(Self) -> ArrayView[Tensor]
+  fn alignment(Self) -> UInt32
+  fn contains(Self, StringView) -> Bool
+}
+
+///|
 /// A GGUF file: the header, the metadata table, the tensor index, and — when
 /// the bytes of the data section were handed over with the rest — the tensor
 /// data itself.
@@ -16,31 +28,6 @@ struct File {
   order : ByteOrder
   mut alignment : UInt32
   data_start : Int64
-}
-
-///|
-/// An empty version 3 file, ready for metadata and tensors to be put into it.
-///
-/// An alignment other than the format's 32 is recorded as `general.alignment`,
-/// because a reader would otherwise lay the data section out at 32 and find
-/// every tensor's bytes in the wrong place.
-pub fn File::new(alignment~ : UInt32 = 32U) -> File {
-  let meta = Meta::new()
-  if alignment != 32U {
-    if alignment == 0U || (alignment & (alignment - 1U)) != 0U {
-      abort("an alignment is a power of two, not \{alignment}")
-    }
-    meta.set("general.alignment", UInt32(alignment))
-  }
-  {
-    bytes: Bytes::make(0, b'\x00')[:],
-    header: { version: V3, tensors: 0, entries: meta.count(), },
-    meta,
-    tensors: [],
-    order: Little,
-    alignment,
-    data_start: -1L,
-  }
 }
 
 ///|
@@ -62,9 +49,6 @@ pub fn File::parse(
   }
   let cursor = Cursor::new(bytes, Little, false)
   let _ = cursor.take(4)
-  // The version, and with it the byte order: a file converted for a
-  // big-endian machine reads back as a number past anything the format has,
-  // with its low half cleared.
   let stored = cursor.u32()
   let (code, order) = if stored > 0xFFFFU && (stored & 0xFFFFU) == 0U {
     (swap32(stored), Big)
@@ -138,8 +122,8 @@ pub fn File::parse(
     let declared = cursor.u32()
     let dims = match narrow(declared.to_uint64()) {
       Some(count) =>
-        if count > 4 {
-          raise Dims(limit=4, got=count)
+        if count > limits.max_ndim {
+          raise Dims(limit=limits.max_ndim, got=count)
         } else {
           let dims = []
           for _ in 0..<count {
@@ -147,7 +131,7 @@ pub fn File::parse(
           }
           dims
         }
-      None => raise Dims(limit=4, got=0x7FFF_FFFF)
+      None => raise Dims(limit=limits.max_ndim, got=0x7FFF_FFFF)
     }
     let code = cursor.u32()
     let kind = match GgmlType::of(code) {
@@ -229,18 +213,39 @@ pub fn File::tensor(self : File, name : StringView) -> Tensor? {
 }
 
 ///|
+/// Index lookup returning the tensor descriptor for `name`, or `None`.
+#alias("_[_]")
+pub fn File::at(self : File, name : StringView) -> Tensor? {
+  self.tensor(name)
+}
+
+///|
+/// Whether the tensor index contains `name`.
+pub fn File::contains(self : File, name : StringView) -> Bool {
+  self.tensor(name) is Some(_)
+}
+
+///|
+/// Iterate over all tensor descriptors in file order.
+pub fn File::iter(self : File) -> Iter[Tensor] {
+  self.tensors.iter()
+}
+
+///|
 /// How many tensors the index holds.
 pub fn File::tensor_count(self : File) -> Int32 {
   self.tensors.length()
 }
 
 ///|
+/// Alias for `tensor_count`.
+pub fn File::length(self : File) -> Int32 {
+  self.tensors.length()
+}
+
+///|
 /// Where the data section starts: the end of the index, rounded up to the
 /// alignment.
-///
-/// A file that was read knows this from its own bytes. A file built here finds
-/// it by writing its index, which is what a caller streaming a large file needs
-/// before it can place the first tensor.
 pub fn File::data_start(self : File) -> Int64 raise Refused {
   if self.data_start >= 0L {
     self.data_start
@@ -286,11 +291,6 @@ pub fn File::data(self : File, name : StringView) -> BytesView? {
 /// A view of a tensor's bytes read from somewhere else — the second half of
 /// reading a file too large for one `Bytes`, where the caller holds the data
 /// section in pieces.
-///
-/// `at` is how far into the tensor the piece starts, so a tensor larger than
-/// one `Bytes` can be handed over in pieces of whatever size the caller can
-/// hold. The piece is checked against the tensor's extent and the part that
-/// belongs to the tensor is returned, padding and all dropped.
 pub fn File::shard(
   self : File,
   name : StringView,
@@ -311,185 +311,33 @@ pub fn File::shard(
 }
 
 ///|
-/// Put a value under a metadata key, replacing one already there.
-///
-/// `general.alignment` is the one key with a meaning beyond its value: setting
-/// it moves where the data section starts, so the tensors after it move too.
-/// Only a power of two fits.
-pub fn File::set(
-  self : File,
-  key : String,
-  value : Value,
-) -> Unit raise Refused {
-  if key == "general.alignment" {
-    match value {
-      UInt32(n) =>
-        if n == 0U || (n & (n - 1U)) != 0U {
-          raise Alignment(got=n)
-        } else {
-          self.alignment = n
-        }
-      other => raise Mismatch(at=-1L, want=UInt32, got=other.value_type())
-    }
-  }
-  self.meta.set(key, value)
-  self.header = { ..self.header, entries: self.meta.count(), }
+pub impl Catalog for File with fn meta(self) {
+  self.meta()
 }
 
 ///|
-/// Drop a metadata key. Dropping `general.alignment` puts the alignment back to
-/// the format's 32.
-pub fn File::remove(self : File, key : StringView) -> Unit {
-  if key == "general.alignment" {
-    self.alignment = 32U
-  }
-  self.meta.remove(key)
-  self.header = { ..self.header, entries: self.meta.count(), }
+pub impl Catalog for File with fn tensor(self, name) {
+  self.tensor(name)
 }
 
 ///|
-/// Put a tensor into the file, with its bytes. The bytes stay where the caller
-/// put them: a file holds views, and writing it copies them out once.
-///
-/// The tensor lands at the end of the data section, where the one before it
-/// ends and the alignment is satisfied.
-pub fn File::add(
-  self : File,
-  tensor : Tensor,
-  data : BytesView,
-) -> Unit raise Refused {
-  let length = tensor.byte_length()
-  if data.length().to_int64() < length {
-    raise Short(name=tensor.name, want=length, got=data.length().to_int64())
-  }
-  if self.tensor(tensor.name) is Some(_) {
-    raise Duplicate(name=tensor.name)
-  }
-  let offset = self.next_offset()
-  self.tensors.push(
-    tensor
-    .with_offset(offset)
-    .with_data(data.exact_view(start=0, end=length.to_int())),
-  )
-  self.header = { ..self.header, tensors: self.tensors.length(), }
+pub impl Catalog for File with fn tensor_count(self) {
+  self.tensor_count()
 }
 
 ///|
-/// Put a tensor into the file's index without its bytes, for a caller that
-/// writes the data section itself.
-pub fn File::add_index(self : File, tensor : Tensor) -> Unit raise Refused {
-  if self.tensor(tensor.name) is Some(_) {
-    raise Duplicate(name=tensor.name)
-  }
-  let _ = tensor.byte_length()
-  self.tensors.push(tensor.with_offset(self.next_offset()))
-  self.header = { ..self.header, tensors: self.tensors.length(), }
+pub impl Catalog for File with fn tensors(self) {
+  self.tensors()
 }
 
 ///|
-/// Where the next tensor goes: the end of the last one, rounded up to the
-/// alignment.
-fn File::next_offset(self : File) -> UInt64 raise Refused {
-  match self.tensors.length() {
-    0 => 0UL
-    n => {
-      let last = self.tensors[n - 1]
-      last.offset +
-      pad_to(last.byte_length(), self.alignment).reinterpret_as_uint64()
-    }
-  }
+pub impl Catalog for File with fn alignment(self) {
+  self.alignment()
 }
 
 ///|
-/// The index as bytes: the header, the metadata table, the tensor index, and
-/// the zeroes that bring the length up to the alignment. This is the first part
-/// of a file, and all of it a reader needs to answer what a model holds without
-/// its weights.
-pub fn File::encode_index(self : File) -> Bytes raise Refused {
-  if self.header.version != V3 {
-    raise ReadOnly(version=self.header.version)
-  }
-  let sink = Sink::new(self.order, true)
-  self.write_to(sink)
-  sink.pad(self.alignment)
-  sink.to_bytes()
-}
-
-///|
-/// The whole file: the index, then every tensor's bytes at the offset the index
-/// recorded, each followed by the zeroes that reach the alignment.
-///
-/// One `Bytes` holds the result, so a file past what a `Bytes` can hold is
-/// refused rather than truncated: `encode_index` and `add_index` are there for
-/// writing such a file in pieces.
-pub fn File::encode(self : File) -> Bytes raise Refused {
-  if self.header.version != V3 {
-    raise ReadOnly(version=self.header.version)
-  }
-  let sink = Sink::new(self.order, true)
-  self.write_to(sink)
-  sink.pad(self.alignment)
-  let mut total = sink.length().to_int64()
-  for tensor in self.tensors {
-    total = total + pad_to(tensor.byte_length(), self.alignment)
-    if total > 0x7FFF_FFFFL {
-      raise Large(limit=0x7FFF_FFFF, got=total)
-    }
-  }
-  for tensor in self.tensors {
-    sink.raw(self.tensor_bytes(tensor))
-    sink.pad(self.alignment)
-  }
-  sink.to_bytes()
-}
-
-///|
-/// The header, the metadata table and the tensor index, up to the data section
-/// but not including its padding.
-fn File::write_to(self : File, sink : Sink) -> Unit raise Refused {
-  sink.raw(magic[:])
-  sink.u32(self.header.version.code())
-  sink.count(self.header.tensors.to_uint64())
-  sink.count(self.meta.count().to_uint64())
-  for entry in self.meta.entries() {
-    sink.text(entry.key)
-    sink.u32(entry.value.value_type().code())
-    write_value(sink, entry.value)
-  }
-  for tensor in self.tensors {
-    sink.text(tensor.name)
-    sink.u32(tensor.dims.length().reinterpret_as_uint())
-    for dim in tensor.dims {
-      sink.u64(dim)
-    }
-    sink.u32(tensor.kind.code())
-    sink.count(tensor.offset)
-  }
-}
-
-///|
-/// The bytes of one tensor, whichever way it was come by: attached when the
-/// tensor was put into a file made here, or borrowed from the bytes a file was
-/// parsed from.
-fn File::tensor_bytes(self : File, tensor : Tensor) -> BytesView raise Refused {
-  let length = tensor.byte_length()
-  match tensor.data {
-    Some(data) =>
-      if data.length().to_int64() < length {
-        raise Short(name=tensor.name, want=length, got=data.length().to_int64())
-      } else {
-        data.exact_view(start=0, end=length.to_int())
-      }
-    None => {
-      let start = self.data_start + tensor.offset.reinterpret_as_int64()
-      let end = start + length
-      if end > self.bytes.length().to_int64() {
-        raise Absent(name=tensor.name)
-      } else {
-        self.bytes.exact_view(start=start.to_int(), end=end.to_int())
-      }
-    }
-  }
+pub impl Catalog for File with fn contains(self, name) {
+  self.contains(name)
 }
 
 ///|

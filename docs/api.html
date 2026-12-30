@@ -74,26 +74,43 @@
             <li><span class="group">Values</span></li>
 <li><a href="#limits">limits</a></li>
 <li><a href="#magic">magic</a></li>
+<li><a href="#inspect_shards">inspect_shards</a></li>
 <li><a href="#is_gguf">is_gguf</a></li>
+<li><a href="#mx_scale_valid">mx_scale_valid</a></li>
+<li><a href="#validate_block_stream">validate_block_stream</a></li>
+<li><a href="#validate_split_meta">validate_split_meta</a></li>
+<li><a href="#write_sharded">write_sharded</a></li>
 <li><span class="group">Errors</span></li>
 <li><a href="#refused">Refused</a></li>
 <li><span class="group">Types and methods</span></li>
 <li><a href="#archmeta">ArchMeta</a></li>
+<li><a href="#blockfault">BlockFault</a></li>
+<li><a href="#blocklayout">BlockLayout</a></li>
 <li><a href="#byteorder">ByteOrder</a></li>
 <li><a href="#entry">Entry</a></li>
 <li><a href="#extent">Extent</a></li>
+<li><a href="#file">File</a></li>
 <li><a href="#ggmltype">GgmlType</a></li>
 <li><a href="#header">Header</a></li>
+<li><a href="#imatrixentry">ImatrixEntry</a></li>
+<li><a href="#imatrixfile">ImatrixFile</a></li>
 <li><a href="#limits">Limits</a></li>
 <li><a href="#lorameta">LoraMeta</a></li>
+<li><a href="#meta">Meta</a></li>
+<li><a href="#modelsummary">ModelSummary</a></li>
 <li><a href="#pagedfile">PagedFile</a></li>
+<li><a href="#pagedshardreader">PagedShardReader</a></li>
 <li><a href="#shardgroup">ShardGroup</a></li>
 <li><a href="#shardname">ShardName</a></li>
 <li><a href="#streambuilder">StreamBuilder</a></li>
+<li><a href="#tensor">Tensor</a></li>
 <li><a href="#value">Value</a></li>
 <li><a href="#valuetype">ValueType</a></li>
 <li><a href="#version">Version</a></li>
 <li><a href="#vocabmeta">VocabMeta</a></li>
+<li><a href="#catalog">Catalog</a></li>
+<li><span class="group">Traits</span></li>
+<li><a href="#catalog">Catalog</a></li>
           </ol>
         </aside>
 
@@ -106,7 +123,7 @@
             <p>One package. Files, metadata tables, tensor indexes and the bytes behind them, with a refusal for everything that is not a GGUF file.</p>
             <p style="margin-top: 12px; font-size: 13px; color: var(--ink-3)">
               Written from <code>pkg.generated.mbti</code> and the source comments
-              on every build: 113 public names, in three groups.
+              on every build: 168 public names, in three groups.
             </p>
           </header>
           <article class="api-entry" data-track
@@ -119,10 +136,37 @@ far, tight enough that a corrupt count is refused instead of allocated.</p></art
 <h3><span class="kind">let</span>magic</h3>
 <pre class="sig">pub let magic : Bytes</pre><p>The four bytes every GGUF file starts with.</p></article>
 <article class="api-entry" data-track
+ id="inspect_shards" data-name="inspect_shards">
+<h3><span class="kind">fn</span>inspect_shards</h3>
+<pre class="sig">pub fn inspect_shards(PagedShardReader) -&gt; ModelSummary raise Refused</pre><p>Inspect a multi-shard <code>PagedShardReader</code> without reading any weight bytes.</p></article>
+<article class="api-entry" data-track
  id="is_gguf" data-name="is_gguf">
 <h3><span class="kind">fn</span>is_gguf</h3>
 <pre class="sig">pub fn is_gguf(BytesView) -&gt; Bool</pre><p>Whether bytes start with the magic, which is all that can be told without
 reading the rest.</p></article>
+<article class="api-entry" data-track
+ id="mx_scale_valid" data-name="mx_scale_valid">
+<h3><span class="kind">fn</span>mx_scale_valid</h3>
+<pre class="sig">pub fn mx_scale_valid(Byte) -&gt; Bool</pre><p>Verify an OCP MX <code>UE8M0</code> shared exponent scale byte using <code>@moonnum/fp.Ue8m0</code>.
+Byte <code>0xFF</code> represents NaN in OCP MX v1.0 and is reported as invalid.</p></article>
+<article class="api-entry" data-track
+ id="validate_block_stream" data-name="validate_block_stream">
+<h3><span class="kind">fn</span>validate_block_stream</h3>
+<pre class="sig">pub fn validate_block_stream(GgmlType, BytesView) -&gt; BlockFault?</pre><p>Validate the structural integrity of a packed tensor byte stream for <code>kind</code>.
+Checks block alignment, BitNet <code>TQ1_0</code> base-3 byte range (<code>&lt; 243</code>), and
+OCP MX <code>UE8M0</code> shared exponent scale validity.</p></article>
+<article class="api-entry" data-track
+ id="validate_split_meta" data-name="validate_split_meta">
+<h3><span class="kind">fn</span>validate_split_meta</h3>
+<pre class="sig">pub fn validate_split_meta(Array[File]) -&gt; Unit raise Refused</pre><p>Validate official GGUF split metadata consistency (<code>split.no</code>, <code>split.count</code>,
+<code>split.tensors.count</code>) across <code>shards</code> whenever any split key is present.</p></article>
+<article class="api-entry" data-track
+ id="write_sharded" data-name="write_sharded">
+<h3><span class="kind">fn</span>write_sharded</h3>
+<pre class="sig">pub fn write_sharded(meta~ : Meta, tensors~ : Array[(Tensor, BytesView)], max_shard_bytes~ : Int64, prefix~ : String, alignment? : UInt32, sink~ : (String, BytesView) -&gt; Unit raise Refused) -&gt; Array[ShardName] raise Refused</pre><p>Split <code>tensors</code> into multiple GGUF v3 shard byte streams capped by
+<code>max_shard_bytes</code> (each shard always holds at least one tensor),
+automatically injecting <code>split.no</code>, <code>split.count</code>, and <code>split.tensors.count</code>
+metadata into every emitted shard.</p></article>
 <article class="api-entry" data-track id="refused" data-name="refused">
 <h3><span class="kind">suberror</span>Refused</h3>
 <pre class="sig">pub(all) suberror Refused</pre><p>Why bytes are not a GGUF file this library can read, or why a file it holds
@@ -155,6 +199,7 @@ expected at and the position found.</p>
 <li><code>Absent(name~ : String)</code></li>
 <li><code>Short(name~ : String, want~ : Int64, got~ : Int64)</code></li>
 <li><code>Large(limit~ : Int32, got~ : Int64)</code></li>
+<li><code>Exceeded(kind~ : String, limit~ : Int32, got~ : Int32)</code></li>
 <li><code>Empty</code></li>
 </ul>
 <p>The error is a <code>Show</code>: its text is what a caller prints.</p>
@@ -171,14 +216,63 @@ expected at and the position found.</p>
 <li><code>head_count : UInt64?</code></li>
 <li><code>head_count_kv : UInt64?</code></li>
 <li><code>rope_freq_base : Double?</code></li>
+<li><code>rope_scaling_type : String?</code></li>
+<li><code>rope_scaling_factor : Double?</code></li>
+<li><code>rope_orig_ctx_len : UInt64?</code></li>
+<li><code>sliding_window : UInt64?</code></li>
+<li><code>attention_layer_norm_rms_eps : Double?</code></li>
+<li><code>qk_norm : Bool?</code></li>
 <li><code>expert_count : UInt64?</code></li>
 <li><code>expert_used_count : UInt64?</code></li>
+<li><code>kv_lora_rank : UInt64?</code></li>
+<li><code>q_lora_rank : UInt64?</code></li>
+<li><code>qk_rope_head_dim : UInt64?</code></li>
+<li><code>qk_nope_head_dim : UInt64?</code></li>
+<li><code>v_head_dim : UInt64?</code></li>
 <li><code>ssm_state_size : UInt64?</code></li>
 </ul>
 <p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
 <div class="member" id="archmeta-from_meta" data-name="archmeta::from_meta">
 <pre class="sig">pub fn ArchMeta::from_meta(Meta) -&gt; Self?</pre>
 <p>Extract standard architecture metadata from <code>meta</code> without hand-typing magic key strings.</p>
+</div>
+<div class="member" id="archmeta-to_meta" data-name="archmeta::to_meta">
+<pre class="sig">pub fn ArchMeta::to_meta(Self, File) -&gt; Unit raise Refused</pre>
+<p>Write all populated architecture hyperparameters into <code>file</code>.</p>
+</div>
+</article>
+<article class="api-entry" data-track id="blockfault" data-name="blockfault">
+<h3><span class="kind">struct</span>BlockFault</h3>
+<p>Structural fault reported by <code>validate_block_stream</code>.</p>
+<pre class="sig">pub(all) struct BlockFault {</pre>
+<ul class="variants">
+<li><code>block_index : Int64</code></li>
+<li><code>byte_offset : Int64</code></li>
+<li><code>reason : String</code></li>
+</ul>
+<p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+</article>
+<article class="api-entry" data-track id="blocklayout" data-name="blocklayout">
+<h3><span class="kind">struct</span>BlockLayout</h3>
+<p>Pure format-level header geometry of a quantized block (zero float math).</p>
+<pre class="sig">pub(all) struct BlockLayout {</pre>
+<ul class="variants">
+<li><code>kind : GgmlType</code></li>
+<li><code>block_size : Int32</code></li>
+<li><code>bytes_per_block : Int32</code></li>
+<li><code>scale_offset : Int32</code></li>
+<li><code>scale_bytes : Int32</code></li>
+<li><code>min_offset : Int32</code></li>
+<li><code>min_bytes : Int32</code></li>
+<li><code>quants_offset : Int32</code></li>
+<li><code>quants_bytes : Int32</code></li>
+<li><code>is_microscaling : Bool</code></li>
+<li><code>is_ternary : Bool</code></li>
+</ul>
+<p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+<div class="member" id="blocklayout-of" data-name="blocklayout::of">
+<pre class="sig">pub fn BlockLayout::of(GgmlType) -&gt; Self</pre>
+<p>Return the binary field layout descriptor for any <code>GgmlType</code>.</p>
 </div>
 </article>
 <article class="api-entry" data-track id="byteorder" data-name="byteorder">
@@ -217,6 +311,146 @@ many bytes they take. The data section itself starts at <code>File::data_start</
 <li><code>length : Int64</code></li>
 </ul>
 <p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+</article>
+<article class="api-entry" data-track id="file" data-name="file">
+<h3><span class="kind">type</span>File</h3>
+
+<pre class="sig">type File</pre>
+<p>The type implements <code>Catalog</code>.</p>
+<div class="member" id="file-add" data-name="file::add">
+<pre class="sig">pub fn File::add(Self, Tensor, BytesView) -&gt; Unit raise Refused</pre>
+<p>Put a tensor into the file, with its bytes. The bytes stay where the caller
+put them: a file holds views, and writing it copies them out once.
+
+The tensor lands at the end of the data section, where the one before it
+ends and the alignment is satisfied.</p>
+</div>
+<div class="member" id="file-add_index" data-name="file::add_index">
+<pre class="sig">pub fn File::add_index(Self, Tensor) -&gt; Unit raise Refused</pre>
+<p>Put a tensor into the file's index without its bytes, for a caller that
+writes the data section itself.</p>
+</div>
+<div class="member" id="file-alignment" data-name="file::alignment">
+<pre class="sig">pub fn File::alignment(Self) -&gt; UInt32</pre>
+<p>The alignment the data section starts on, from <code>general.alignment</code> or the
+format's default of 32.</p>
+</div>
+<div class="member" id="file-at" data-name="file::at">
+<pre class="sig">pub fn File::at(Self, StringView) -&gt; Tensor?</pre>
+<p>Index lookup returning the tensor descriptor for <code>name</code>, or <code>None</code>.</p>
+</div>
+<div class="member" id="file-contains" data-name="file::contains">
+<pre class="sig">pub fn File::contains(Self, StringView) -&gt; Bool</pre>
+<p>Whether the tensor index contains <code>name</code>.</p>
+</div>
+<div class="member" id="file-data" data-name="file::data">
+<pre class="sig">pub fn File::data(Self, StringView) -&gt; BytesView?</pre>
+<p>The bytes of a tensor, as a view into the bytes the file was parsed from.
+<code>None</code> when those bytes are not in hand — a file parsed from its index alone
+still answers everything about the tensor except its data.</p>
+</div>
+<div class="member" id="file-data_start" data-name="file::data_start">
+<pre class="sig">pub fn File::data_start(Self) -&gt; Int64 raise Refused</pre>
+<p>Where the data section starts: the end of the index, rounded up to the
+alignment.</p>
+</div>
+<div class="member" id="file-encode" data-name="file::encode">
+<pre class="sig">pub fn File::encode(Self) -&gt; Bytes raise Refused</pre>
+<p>The whole file: the index, then every tensor's bytes at the offset the index
+recorded, each followed by the zeroes that reach the alignment.</p>
+</div>
+<div class="member" id="file-encode_index" data-name="file::encode_index">
+<pre class="sig">pub fn File::encode_index(Self) -&gt; Bytes raise Refused</pre>
+<p>The index as bytes: the header, the metadata table, the tensor index, and
+the zeroes that bring the length up to the alignment.</p>
+</div>
+<div class="member" id="file-extent" data-name="file::extent">
+<pre class="sig">pub fn File::extent(Self, StringView) -&gt; Extent raise Refused</pre>
+<p>Where a tensor's bytes sit and how far they run.</p>
+</div>
+<div class="member" id="file-get" data-name="file::get">
+<pre class="sig">pub fn File::get(Self, StringView) -&gt; Value?</pre>
+<p>The value under a metadata key.</p>
+</div>
+<div class="member" id="file-header" data-name="file::header">
+<pre class="sig">pub fn File::header(Self) -&gt; Header</pre>
+<p>The magic, the version and the two counts.</p>
+</div>
+<div class="member" id="file-iter" data-name="file::iter">
+<pre class="sig">pub fn File::iter(Self) -&gt; Iter[Tensor]</pre>
+<p>Iterate over all tensor descriptors in file order.</p>
+</div>
+<div class="member" id="file-length" data-name="file::length">
+<pre class="sig">pub fn File::length(Self) -&gt; Int32</pre>
+<p>Alias for <code>tensor_count</code>.</p>
+</div>
+<div class="member" id="file-meta" data-name="file::meta">
+<pre class="sig">pub fn File::meta(Self) -&gt; Meta</pre>
+<p>The metadata table.</p>
+</div>
+<div class="member" id="file-new" data-name="file::new">
+<pre class="sig">pub fn File::new(alignment? : UInt32) -&gt; Self</pre>
+<p>An empty version 3 file, ready for metadata and tensors to be put into it.
+
+An alignment other than the format's 32 is recorded as <code>general.alignment</code>,
+because a reader would otherwise lay the data section out at 32 and find
+every tensor's bytes in the wrong place.</p>
+</div>
+<div class="member" id="file-order" data-name="file::order">
+<pre class="sig">pub fn File::order(Self) -&gt; ByteOrder</pre>
+<p>The byte order the file's numbers are stored in.</p>
+</div>
+<div class="member" id="file-parse" data-name="file::parse">
+<pre class="sig">pub fn File::parse(BytesView, limits? : Limits) -&gt; Self raise Refused</pre>
+<p>Read a file from its bytes.
+
+The bytes may be the whole file, or just as much of it as holds the index —
+the header, the metadata table and the tensor index. Tensor bytes are only
+needed when something asks for them.</p>
+</div>
+<div class="member" id="file-remove" data-name="file::remove">
+<pre class="sig">pub fn File::remove(Self, StringView) -&gt; Unit</pre>
+<p>Drop a metadata key. Dropping <code>general.alignment</code> puts the alignment back to
+the format's 32.</p>
+</div>
+<div class="member" id="file-set" data-name="file::set">
+<pre class="sig">pub fn File::set(Self, String, Value) -&gt; Unit raise Refused</pre>
+<p>Put a value under a metadata key, replacing one already there.
+
+<code>general.alignment</code> is the one key with a meaning beyond its value: setting
+it moves where the data section starts, so the tensors after it move too.
+Only a power of two fits.</p>
+</div>
+<div class="member" id="file-shard" data-name="file::shard">
+<pre class="sig">pub fn File::shard(Self, StringView, BytesView, at? : Int64) -&gt; BytesView raise Refused</pre>
+<p>A view of a tensor's bytes read from somewhere else — the second half of
+reading a file too large for one <code>Bytes</code>, where the caller holds the data
+section in pieces.</p>
+</div>
+<div class="member" id="file-tensor" data-name="file::tensor">
+<pre class="sig">pub fn File::tensor(Self, StringView) -&gt; Tensor?</pre>
+<p>One tensor's index entry.</p>
+</div>
+<div class="member" id="file-tensor_count" data-name="file::tensor_count">
+<pre class="sig">pub fn File::tensor_count(Self) -&gt; Int32</pre>
+<p>How many tensors the index holds.</p>
+</div>
+<div class="member" id="file-tensors" data-name="file::tensors">
+<pre class="sig">pub fn File::tensors(Self) -&gt; ArrayView[Tensor]</pre>
+<p>The tensor index, in file order.</p>
+</div>
+<div class="member" id="file-to_json" data-name="file::to_json">
+<pre class="sig">pub fn File::to_json(Self) -&gt; @json.Json</pre>
+
+</div>
+<div class="member" id="file-to_json_string" data-name="file::to_json_string">
+<pre class="sig">pub fn File::to_json_string(Self, indent? : Int32) -&gt; String</pre>
+<p>Serialize the JSON description of a GGUF file using <code>moonjson</code>.</p>
+</div>
+<div class="member" id="file-version" data-name="file::version">
+<pre class="sig">pub fn File::version(Self) -&gt; Version</pre>
+<p>The version the file is written in.</p>
+</div>
 </article>
 <article class="api-entry" data-track id="ggmltype" data-name="ggmltype">
 <h3><span class="kind">enum</span>GgmlType</h3>
@@ -265,8 +499,14 @@ Reading a tensor's bytes is all this library does. Turning a block of
 <li><code>Q1_0</code></li>
 <li><code>Q2_0</code></li>
 <li><code>F8_E4M3</code></li>
+<li><code>F8_E5M2</code></li>
+<li><code>MXFP6_E2M3</code></li>
+<li><code>MXFP6_E3M2</code></li>
+<li><code>MXFP8_E4M3</code></li>
+<li><code>MXFP8_E5M2</code></li>
+<li><code>UE8M0</code></li>
 </ul>
-<p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+<p>The type derives <code>Compare</code>, <code>Eq</code>, <code>Hash</code>, <code>Debug</code>, <code>FromJson</code>, <code>ToJson</code>.</p>
 <div class="member" id="ggmltype-all" data-name="ggmltype::all">
 <pre class="sig">pub fn GgmlType::all() -&gt; Array[Self]</pre>
 <p>Every encoding the table holds, in <code>ggml</code>'s order.</p>
@@ -304,6 +544,11 @@ the format does not define.</p>
 <p>Number of bytes occupied by a single row of <code>cols</code> elements in this encoding.
 <code>cols</code> is rounded up to a whole number of blocks if not already aligned.</p>
 </div>
+<div class="member" id="ggmltype-storage_bytes" data-name="ggmltype::storage_bytes">
+<pre class="sig">pub fn GgmlType::storage_bytes(Self, Int64) -&gt; Int64</pre>
+<p>Number of bytes required to store <code>elements</code> values in this encoding,
+using 64-bit arithmetic and rounding up to a whole number of blocks.</p>
+</div>
 </article>
 <article class="api-entry" data-track id="header" data-name="header">
 <h3><span class="kind">struct</span>Header</h3>
@@ -316,6 +561,55 @@ tables follow.</p>
 <li><code>entries : Int32</code></li>
 </ul>
 <p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+</article>
+<article class="api-entry" data-track id="imatrixentry" data-name="imatrixentry">
+<h3><span class="kind">struct</span>ImatrixEntry</h3>
+<p>Per-tensor activation second-moment statistics stored in an <code>imatrix</code> file.</p>
+<pre class="sig">pub(all) struct ImatrixEntry {</pre>
+<ul class="variants">
+<li><code>name : String</code></li>
+<li><code>sum_sq : Array[Float]</code></li>
+<li><code>counts : Array[Float]</code></li>
+<li><code>ncall : UInt32</code></li>
+</ul>
+<p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+</article>
+<article class="api-entry" data-track id="imatrixfile" data-name="imatrixfile">
+<h3><span class="kind">struct</span>ImatrixFile</h3>
+<p>GGUF v3 importance matrix calibration container (<code>imatrix.datasets</code>,
+<code>imatrix.chunk_count</code>, and per-tensor <code>&lt;name&gt;.in_sum2</code> / <code>&lt;name&gt;.counts</code>).</p>
+<pre class="sig">pub struct ImatrixFile {</pre>
+<ul class="variants">
+<li><code>datasets : Array[String]</code></li>
+<li><code>chunk_count : UInt32</code></li>
+<li><code>entries : Array[ImatrixEntry]</code></li>
+<li><code>index : Map[String, Int32]</code></li>
+</ul>
+<div class="member" id="imatrixfile-add" data-name="imatrixfile::add">
+<pre class="sig">pub fn ImatrixFile::add(Self, ImatrixEntry) -&gt; Unit raise Refused</pre>
+<p>Add an entry to the calibration container, refusing duplicates or mismatched lengths.</p>
+</div>
+<div class="member" id="imatrixfile-encode" data-name="imatrixfile::encode">
+<pre class="sig">pub fn ImatrixFile::encode(Self) -&gt; Bytes raise Refused</pre>
+<p>Encode this importance matrix as a GGUF v3 file compatible with <code>llama.cpp</code>.</p>
+</div>
+<div class="member" id="imatrixfile-get" data-name="imatrixfile::get">
+<pre class="sig">pub fn ImatrixFile::get(Self, StringView) -&gt; ImatrixEntry?</pre>
+<p>Look up an entry by tensor name.</p>
+</div>
+<div class="member" id="imatrixfile-merge" data-name="imatrixfile::merge">
+<pre class="sig">pub fn ImatrixFile::merge(Self, Self) -&gt; Self raise Refused</pre>
+<p>Merge two calibration containers associatively by summing <code>sum_sq</code>,
+<code>counts</code>, <code>ncall</code>, and <code>chunk_count</code>.</p>
+</div>
+<div class="member" id="imatrixfile-new" data-name="imatrixfile::new">
+<pre class="sig">pub fn ImatrixFile::new(datasets? : Array[String], chunk_count? : UInt32) -&gt; Self</pre>
+<p>Create an empty <code>ImatrixFile</code>.</p>
+</div>
+<div class="member" id="imatrixfile-parse" data-name="imatrixfile::parse">
+<pre class="sig">pub fn ImatrixFile::parse(BytesView, limits? : Limits) -&gt; Self raise Refused</pre>
+<p>Parse an <code>ImatrixFile</code> from a GGUF v3 byte buffer.</p>
+</div>
 </article>
 <article class="api-entry" data-track id="limits" data-name="limits">
 <h3><span class="kind">struct</span>Limits</h3>
@@ -332,10 +626,15 @@ make can tighten one without guessing at the rest. Going past one is
 <li><code>text : Int32</code></li>
 <li><code>items : Int32</code></li>
 <li><code>depth : Int32</code></li>
+<li><code>max_ndim : Int32</code></li>
 </ul>
 <p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+<div class="member" id="limits-new" data-name="limits::new">
+<pre class="sig">pub fn Limits::new(entries? : Int32, tensors? : Int32, text? : Int32, items? : Int32, depth? : Int32, max_ndim? : Int32) -&gt; Self</pre>
+<p>Construct a <code>Limits</code> value starting from the default preset.</p>
+</div>
 <div class="member" id="limits-resolve" data-name="limits::resolve">
-<pre class="sig">pub fn Limits::resolve(limits? : Self, entries? : Int32, tensors? : Int32, text? : Int32, items? : Int32, depth? : Int32, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -&gt; Self raise Refused</pre>
+<pre class="sig">pub fn Limits::resolve(limits? : Self, entries? : Int32, tensors? : Int32, text? : Int32, items? : Int32, depth? : Int32, max_ndim? : Int32, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -&gt; Self raise Refused</pre>
 <p>Merge preset, <code>limits</code>, and flat overrides via <code>@moonknob</code> three-tier
 precedence (<code>Preset &lt; Config &lt; Flat</code>), settling conflicts with <code>clash</code>.</p>
 </div>
@@ -354,6 +653,109 @@ precedence (<code>Preset &lt; Config &lt; Flat</code>), settling conflicts with 
 <pre class="sig">pub fn LoraMeta::from_meta(Meta) -&gt; Self</pre>
 <p>Extract LoRA adapter metadata from <code>meta</code>.</p>
 </div>
+<div class="member" id="lorameta-to_meta" data-name="lorameta::to_meta">
+<pre class="sig">pub fn LoraMeta::to_meta(Self, File) -&gt; Unit raise Refused</pre>
+<p>Write LoRA adapter metadata fields into <code>file</code>.</p>
+</div>
+</article>
+<article class="api-entry" data-track id="meta" data-name="meta">
+<h3><span class="kind">type</span>Meta</h3>
+
+<pre class="sig">type Meta</pre>
+<div class="member" id="meta-at" data-name="meta::at">
+<pre class="sig">pub fn Meta::at(Self, StringView) -&gt; Value?</pre>
+<p>Index lookup returning the value under <code>key</code>, or <code>None</code> when absent.</p>
+</div>
+<div class="member" id="meta-contains" data-name="meta::contains">
+<pre class="sig">pub fn Meta::contains(Self, StringView) -&gt; Bool</pre>
+<p>Whether the table has that key.</p>
+</div>
+<div class="member" id="meta-count" data-name="meta::count">
+<pre class="sig">pub fn Meta::count(Self) -&gt; Int32</pre>
+<p>How many pairs the table holds.</p>
+</div>
+<div class="member" id="meta-entries" data-name="meta::entries">
+<pre class="sig">pub fn Meta::entries(Self) -&gt; ArrayView[Entry]</pre>
+<p>The pairs, in file order.</p>
+</div>
+<div class="member" id="meta-entry" data-name="meta::entry">
+<pre class="sig">pub fn Meta::entry(Self, StringView) -&gt; Entry?</pre>
+<p>The whole pair under a key, with the position it was read from.</p>
+</div>
+<div class="member" id="meta-flag" data-name="meta::flag">
+<pre class="sig">pub fn Meta::flag(Self, StringView) -&gt; Bool?</pre>
+<p>The flag under a key when it is a <code>bool</code>.</p>
+</div>
+<div class="member" id="meta-float" data-name="meta::float">
+<pre class="sig">pub fn Meta::float(Self, StringView) -&gt; Double?</pre>
+<p>The number under a key when it is stored as <code>float32</code> or <code>float64</code>.</p>
+</div>
+<div class="member" id="meta-get" data-name="meta::get">
+<pre class="sig">pub fn Meta::get(Self, StringView) -&gt; Value?</pre>
+<p>The value under a key.</p>
+</div>
+<div class="member" id="meta-get_arr" data-name="meta::get_arr">
+<pre class="sig">pub fn Meta::get_arr(Self, StringView) -&gt; Array[Value]?</pre>
+<p>Convenience alias for <code>Meta::items</code>.</p>
+</div>
+<div class="member" id="meta-get_bool" data-name="meta::get_bool">
+<pre class="sig">pub fn Meta::get_bool(Self, StringView) -&gt; Bool?</pre>
+<p>Convenience alias for <code>Meta::flag</code>.</p>
+</div>
+<div class="member" id="meta-get_f32" data-name="meta::get_f32">
+<pre class="sig">pub fn Meta::get_f32(Self, StringView) -&gt; Double?</pre>
+<p>Convenience alias for <code>Meta::float</code>.</p>
+</div>
+<div class="member" id="meta-get_str" data-name="meta::get_str">
+<pre class="sig">pub fn Meta::get_str(Self, StringView) -&gt; String?</pre>
+<p>Convenience alias for <code>Meta::text</code>.</p>
+</div>
+<div class="member" id="meta-get_u32" data-name="meta::get_u32">
+<pre class="sig">pub fn Meta::get_u32(Self, StringView) -&gt; UInt32?</pre>
+<p>Convenience accessor returning the unsigned value narrowed to <code>UInt32</code> when it fits.</p>
+</div>
+<div class="member" id="meta-get_u64" data-name="meta::get_u64">
+<pre class="sig">pub fn Meta::get_u64(Self, StringView) -&gt; UInt64?</pre>
+<p>Convenience alias for <code>Meta::uint</code>.</p>
+</div>
+<div class="member" id="meta-int" data-name="meta::int">
+<pre class="sig">pub fn Meta::int(Self, StringView) -&gt; Int64?</pre>
+<p>The number under a key when it is stored as a signed kind and fits 64 bits.</p>
+</div>
+<div class="member" id="meta-items" data-name="meta::items">
+<pre class="sig">pub fn Meta::items(Self, StringView) -&gt; Array[Value]?</pre>
+<p>The entries under a key when it is an array.</p>
+</div>
+<div class="member" id="meta-text" data-name="meta::text">
+<pre class="sig">pub fn Meta::text(Self, StringView) -&gt; String?</pre>
+<p>The text under a key, or <code>None</code> if it is absent or holds something else.</p>
+</div>
+<div class="member" id="meta-uint" data-name="meta::uint">
+<pre class="sig">pub fn Meta::uint(Self, StringView) -&gt; UInt64?</pre>
+<p>The number under a key when it is stored as an unsigned kind; <code>None</code>
+otherwise, a negative signed number included.</p>
+</div>
+</article>
+<article class="api-entry" data-track id="modelsummary" data-name="modelsummary">
+<h3><span class="kind">struct</span>ModelSummary</h3>
+<p>Zero-weight-read model topology, parameter count, effective bits per weight,
+and KV-cache memory estimate produced by inspecting a <code>Catalog</code> index alone.</p>
+<pre class="sig">pub(all) struct ModelSummary {</pre>
+<ul class="variants">
+<li><code>tensor_count : Int32</code></li>
+<li><code>total_params : Int64</code></li>
+<li><code>total_bytes : Int64</code></li>
+<li><code>bits_per_weight : Double</code></li>
+<li><code>by_type : Map[String, Int64]</code></li>
+<li><code>arch : String?</code></li>
+<li><code>kv_bytes_per_token : Int64</code></li>
+</ul>
+<p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+<div class="member" id="modelsummary-estimate_kv_bytes" data-name="modelsummary::estimate_kv_bytes">
+<pre class="sig">pub fn ModelSummary::estimate_kv_bytes(Self, Int64, bytes_per_element? : Int32) -&gt; Int64</pre>
+<p>Estimate KV-cache memory in bytes for <code>context_length</code> tokens assuming
+<code>bytes_per_element</code> bytes per scalar (default 2 for FP16/BF16).</p>
+</div>
 </article>
 <article class="api-entry" data-track id="pagedfile" data-name="pagedfile">
 <h3><span class="kind">struct</span>PagedFile</h3>
@@ -364,26 +766,138 @@ metadata inspection and random tensor/slice reads on files larger than 2 GiB.</p
 <li><code>src : &amp;@slice.ByteSource</code></li>
 <li><code>inner : File</code></li>
 </ul>
+<p>The type implements <code>Catalog</code>.</p>
+<div class="member" id="pagedfile-alignment" data-name="pagedfile::alignment">
+<pre class="sig">pub fn PagedFile::alignment(Self) -&gt; UInt32</pre>
+<p>Return the data section alignment.</p>
+</div>
+<div class="member" id="pagedfile-at" data-name="pagedfile::at">
+<pre class="sig">pub fn PagedFile::at(Self, StringView) -&gt; Tensor?</pre>
+<p>Index lookup returning the tensor descriptor for <code>name</code>, or <code>None</code>.</p>
+</div>
+<div class="member" id="pagedfile-contains" data-name="pagedfile::contains">
+<pre class="sig">pub fn PagedFile::contains(Self, StringView) -&gt; Bool</pre>
+<p>Whether the tensor index contains <code>name</code>.</p>
+</div>
 <div class="member" id="pagedfile-file" data-name="pagedfile::file">
 <pre class="sig">pub fn PagedFile::file(Self) -&gt; File</pre>
 <p>Return the underlying metadata/index <code>File</code> descriptor.</p>
 </div>
+<div class="member" id="pagedfile-meta" data-name="pagedfile::meta">
+<pre class="sig">pub fn PagedFile::meta(Self) -&gt; Meta</pre>
+<p>Return the metadata table.</p>
+</div>
 <div class="member" id="pagedfile-open" data-name="pagedfile::open">
 <pre class="sig">pub fn PagedFile::open(&amp;@slice.ByteSource, limits? : Limits, max_index_bytes? : Int32) -&gt; Self raise Refused</pre>
-<p>Open a GGUF file from a 64-bit <code>@slice.ByteSource</code> by reading only its header,
-metadata table, and tensor index (capped by <code>max_index_bytes</code>).</p>
+<p>Open a GGUF file from a 64-bit <code>@slice.ByteSource</code> using a streaming
+small-window cursor (no large upfront header buffer allocation).</p>
 </div>
 <div class="member" id="pagedfile-read_slice" data-name="pagedfile::read_slice">
 <pre class="sig">pub fn PagedFile::read_slice(Self, StringView, offset? : Int64, len~ : Int64) -&gt; Bytes raise Refused</pre>
 <p>Read <code>len</code> bytes starting at <code>offset</code> within tensor <code>name</code> from the backing source.</p>
 </div>
+<div class="member" id="pagedfile-read_slice_into" data-name="pagedfile::read_slice_into">
+<pre class="sig">pub fn PagedFile::read_slice_into(Self, StringView, offset? : Int64, @slice.MutByteSlice) -&gt; Unit raise Refused</pre>
+<p>Read <code>dst.length()</code> bytes starting at <code>offset</code> within tensor <code>name</code> directly
+into <code>dst</code> with zero intermediate heap allocation.</p>
+</div>
 <div class="member" id="pagedfile-read_tensor" data-name="pagedfile::read_tensor">
 <pre class="sig">pub fn PagedFile::read_tensor(Self, StringView) -&gt; Bytes raise Refused</pre>
 <p>Read the full byte payload of tensor <code>name</code> on demand from the backing source.</p>
 </div>
+<div class="member" id="pagedfile-read_tensor_into" data-name="pagedfile::read_tensor_into">
+<pre class="sig">pub fn PagedFile::read_tensor_into(Self, StringView, @slice.MutByteSlice) -&gt; Unit raise Refused</pre>
+<p>Read the full byte payload of tensor <code>name</code> directly into <code>dst</code> without
+allocating an intermediate <code>Bytes</code> buffer.</p>
+</div>
 <div class="member" id="pagedfile-source_length" data-name="pagedfile::source_length">
 <pre class="sig">pub fn PagedFile::source_length(Self) -&gt; Int64</pre>
 <p>Return the total byte length of the backing source.</p>
+</div>
+<div class="member" id="pagedfile-tensor_count" data-name="pagedfile::tensor_count">
+<pre class="sig">pub fn PagedFile::tensor_count(Self) -&gt; Int32</pre>
+<p>Return the number of tensors indexed in this file.</p>
+</div>
+<div class="member" id="pagedfile-tensors" data-name="pagedfile::tensors">
+<pre class="sig">pub fn PagedFile::tensors(Self) -&gt; ArrayView[Tensor]</pre>
+<p>Return all tensor descriptors in file order.</p>
+</div>
+</article>
+<article class="api-entry" data-track id="pagedshardreader" data-name="pagedshardreader">
+<h3><span class="kind">struct</span>PagedShardReader</h3>
+<p>Lazy 64-bit multi-shard GGUF reader that presents <code>-00001-of-0000N.gguf</code>
+shard clusters as a single unified <code>Catalog</code>. Shard headers are opened on
+demand and zero weight bytes are read until a tensor or slice is requested.</p>
+<pre class="sig">pub struct PagedShardReader {</pre>
+<ul class="variants">
+<li><code>shard_count : Int32</code></li>
+<li><code>opener : (Int32) -&gt; &amp;@slice.ByteSource raise Refused</code></li>
+<li><code>limits : Limits</code></li>
+<li><code>loaded : Array[PagedFile?]</code></li>
+<li><code>index : Map[String, Int32]</code></li>
+<li><code>all_tensors : Array[Tensor]</code></li>
+<li><code>mut next_to_load : Int32</code></li>
+</ul>
+<p>The type implements <code>Catalog</code>.</p>
+<div class="member" id="pagedshardreader-alignment" data-name="pagedshardreader::alignment">
+<pre class="sig">pub fn PagedShardReader::alignment(Self) -&gt; UInt32</pre>
+<p>Return the data section alignment from shard 0.</p>
+</div>
+<div class="member" id="pagedshardreader-at" data-name="pagedshardreader::at">
+<pre class="sig">pub fn PagedShardReader::at(Self, StringView) -&gt; Tensor?</pre>
+<p>Index lookup returning the tensor descriptor for <code>name</code>, or <code>None</code>.</p>
+</div>
+<div class="member" id="pagedshardreader-contains" data-name="pagedshardreader::contains">
+<pre class="sig">pub fn PagedShardReader::contains(Self, StringView) -&gt; Bool</pre>
+<p>Whether any shard contains tensor <code>name</code>.</p>
+</div>
+<div class="member" id="pagedshardreader-loaded_shards" data-name="pagedshardreader::loaded_shards">
+<pre class="sig">pub fn PagedShardReader::loaded_shards(Self) -&gt; Int32</pre>
+<p>Return how many shard headers have been opened so far.</p>
+</div>
+<div class="member" id="pagedshardreader-locate" data-name="pagedshardreader::locate">
+<pre class="sig">pub fn PagedShardReader::locate(Self, StringView) -&gt; (Int32, Tensor)?</pre>
+<p>Return the shard index and <code>Tensor</code> descriptor for <code>name</code>, loading only as
+many shard headers as needed to locate it.</p>
+</div>
+<div class="member" id="pagedshardreader-meta" data-name="pagedshardreader::meta">
+<pre class="sig">pub fn PagedShardReader::meta(Self) -&gt; Meta</pre>
+<p>Return the metadata table from shard 0.</p>
+</div>
+<div class="member" id="pagedshardreader-open" data-name="pagedshardreader::open">
+<pre class="sig">pub fn PagedShardReader::open(Int32, (Int32) -&gt; &amp;@slice.ByteSource raise Refused, limits? : Limits) -&gt; Self raise Refused</pre>
+<p>Create a lazy <code>PagedShardReader</code> over <code>shard_count</code> shards opened on demand
+via <code>opener(idx)</code> (0-based shard index).</p>
+</div>
+<div class="member" id="pagedshardreader-read_slice" data-name="pagedshardreader::read_slice">
+<pre class="sig">pub fn PagedShardReader::read_slice(Self, StringView, offset? : Int64, len~ : Int64) -&gt; Bytes raise Refused</pre>
+<p>Read <code>len</code> bytes starting at <code>offset</code> within tensor <code>name</code>.</p>
+</div>
+<div class="member" id="pagedshardreader-read_slice_into" data-name="pagedshardreader::read_slice_into">
+<pre class="sig">pub fn PagedShardReader::read_slice_into(Self, StringView, offset? : Int64, @slice.MutByteSlice) -&gt; Unit raise Refused</pre>
+<p>Read <code>dst.length()</code> bytes starting at <code>offset</code> within tensor <code>name</code> directly
+into <code>dst</code>.</p>
+</div>
+<div class="member" id="pagedshardreader-read_tensor" data-name="pagedshardreader::read_tensor">
+<pre class="sig">pub fn PagedShardReader::read_tensor(Self, StringView) -&gt; Bytes raise Refused</pre>
+<p>Read the full byte payload of tensor <code>name</code> from the shard owning it.</p>
+</div>
+<div class="member" id="pagedshardreader-read_tensor_into" data-name="pagedshardreader::read_tensor_into">
+<pre class="sig">pub fn PagedShardReader::read_tensor_into(Self, StringView, @slice.MutByteSlice) -&gt; Unit raise Refused</pre>
+<p>Read the full byte payload of tensor <code>name</code> directly into <code>dst</code> without
+allocating an intermediate buffer.</p>
+</div>
+<div class="member" id="pagedshardreader-shard_count" data-name="pagedshardreader::shard_count">
+<pre class="sig">pub fn PagedShardReader::shard_count(Self) -&gt; Int32</pre>
+<p>Return the total number of shards in the cluster.</p>
+</div>
+<div class="member" id="pagedshardreader-tensor_count" data-name="pagedshardreader::tensor_count">
+<pre class="sig">pub fn PagedShardReader::tensor_count(Self) -&gt; Int32</pre>
+<p>Return the number of distinct tensors across all shards (loads remaining headers).</p>
+</div>
+<div class="member" id="pagedshardreader-tensors" data-name="pagedshardreader::tensors">
+<pre class="sig">pub fn PagedShardReader::tensors(Self) -&gt; ArrayView[Tensor]</pre>
+<p>Return all tensor descriptors across all shards (loads remaining headers).</p>
 </div>
 </article>
 <article class="api-entry" data-track id="shardgroup" data-name="shardgroup">
@@ -393,7 +907,17 @@ metadata table, and tensor index (capped by <code>max_index_bytes</code>).</p>
 <ul class="variants">
 <li><code>shards : Array[File]</code></li>
 <li><code>index : Map[String, Int32]</code></li>
+<li><code>all_tensors : Array[Tensor]</code></li>
 </ul>
+<p>The type implements <code>Catalog</code>.</p>
+<div class="member" id="shardgroup-at" data-name="shardgroup::at">
+<pre class="sig">pub fn ShardGroup::at(Self, StringView) -&gt; Tensor?</pre>
+<p>Index lookup returning the tensor descriptor for <code>name</code>, or <code>None</code>.</p>
+</div>
+<div class="member" id="shardgroup-contains" data-name="shardgroup::contains">
+<pre class="sig">pub fn ShardGroup::contains(Self, StringView) -&gt; Bool</pre>
+<p>Return whether any shard contains <code>name</code>.</p>
+</div>
 <div class="member" id="shardgroup-data" data-name="shardgroup::data">
 <pre class="sig">pub fn ShardGroup::data(Self, StringView) -&gt; BytesView?</pre>
 <p>Return the raw tensor bytes for <code>name</code> from whichever shard stores it.</p>
@@ -404,7 +928,12 @@ metadata table, and tensor index (capped by <code>max_index_bytes</code>).</p>
 </div>
 <div class="member" id="shardgroup-new" data-name="shardgroup::new">
 <pre class="sig">pub fn ShardGroup::new(Array[File]) -&gt; Self raise Refused</pre>
-<p>Construct a <code>ShardGroup</code> across <code>shards</code>, refusing duplicate tensor names.</p>
+<p>Construct a <code>ShardGroup</code> across <code>shards</code>, refusing duplicate tensor names
+and verifying <code>split.*</code> metadata consistency when present.</p>
+</div>
+<div class="member" id="shardgroup-tensor" data-name="shardgroup::tensor">
+<pre class="sig">pub fn ShardGroup::tensor(Self, StringView) -&gt; Tensor?</pre>
+<p>Return the tensor descriptor for <code>name</code>, or <code>None</code>.</p>
 </div>
 <div class="member" id="shardgroup-tensor_count" data-name="shardgroup::tensor_count">
 <pre class="sig">pub fn ShardGroup::tensor_count(Self) -&gt; Int32</pre>
@@ -427,7 +956,8 @@ metadata table, and tensor index (capped by <code>max_index_bytes</code>).</p>
 </div>
 <div class="member" id="shardname-parse" data-name="shardname::parse">
 <pre class="sig">pub fn ShardName::parse(StringView) -&gt; Self?</pre>
-<p>Parse a canonical multi-part GGUF shard filename, returning <code>None</code> if it does not match.</p>
+<p>Parse a canonical multi-part GGUF shard filename, returning <code>None</code> if it does
+not match or contains path-traversal sequences (<code>..</code>, <code>/</code>, <code>\</code>).</p>
 </div>
 </article>
 <article class="api-entry" data-track id="streambuilder" data-name="streambuilder">
@@ -452,6 +982,50 @@ then streams each tensor's bytes and alignment padding directly to a callback si
 <div class="member" id="streambuilder-write_tensor" data-name="streambuilder::write_tensor">
 <pre class="sig">pub fn StreamBuilder::write_tensor(Self, BytesView) -&gt; Unit raise Refused</pre>
 <p>Stream the payload bytes for the next indexed tensor, followed by zero alignment padding.</p>
+</div>
+</article>
+<article class="api-entry" data-track id="tensor" data-name="tensor">
+<h3><span class="kind">type</span>Tensor</h3>
+
+<pre class="sig">type Tensor</pre>
+<p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+<div class="member" id="tensor-at" data-name="tensor::at">
+<pre class="sig">pub fn Tensor::at(Self) -&gt; Int64</pre>
+<p>Where the entry sits in the file it was read from, or -1 for one made here.</p>
+</div>
+<div class="member" id="tensor-byte_length" data-name="tensor::byte_length">
+<pre class="sig">pub fn Tensor::byte_length(Self) -&gt; Int64 raise Refused</pre>
+<p>How many bytes the tensor takes, blocks and all. <code>Refused</code> when its row is
+not a whole number of blocks, which no reader could walk.</p>
+</div>
+<div class="member" id="tensor-data" data-name="tensor::data">
+<pre class="sig">pub fn Tensor::data(Self) -&gt; BytesView?</pre>
+<p>The bytes attached to it, when it carries its own rather than borrowing the
+file's.</p>
+</div>
+<div class="member" id="tensor-dims" data-name="tensor::dims">
+<pre class="sig">pub fn Tensor::dims(Self) -&gt; ArrayView[UInt64]</pre>
+<p>The dimensions in <code>ggml</code>'s order, the row first.</p>
+</div>
+<div class="member" id="tensor-extent" data-name="tensor::extent">
+<pre class="sig">pub fn Tensor::extent(Self) -&gt; Extent raise Refused</pre>
+<p>Where the bytes sit and how far they run.</p>
+</div>
+<div class="member" id="tensor-kind" data-name="tensor::kind">
+<pre class="sig">pub fn Tensor::kind(Self) -&gt; GgmlType</pre>
+<p>The encoding its blocks are stored in.</p>
+</div>
+<div class="member" id="tensor-n_elements" data-name="tensor::n_elements">
+<pre class="sig">pub fn Tensor::n_elements(Self) -&gt; UInt64 raise Refused</pre>
+<p>How many values the tensor holds.</p>
+</div>
+<div class="member" id="tensor-name" data-name="tensor::name">
+<pre class="sig">pub fn Tensor::name(Self) -&gt; String</pre>
+<p>The name the index gives it.</p>
+</div>
+<div class="member" id="tensor-new" data-name="tensor::new">
+<pre class="sig">pub fn Tensor::new(name~ : String, kind~ : GgmlType, dims~ : Array[UInt64]) -&gt; Self</pre>
+<p>A tensor to put into a file, before its bytes are attached.</p>
 </div>
 </article>
 <article class="api-entry" data-track id="value" data-name="value">
@@ -546,7 +1120,7 @@ the value is a list whose own entries share a kind.</p>
 <li><code>Int64</code></li>
 <li><code>Float64</code></li>
 </ul>
-<p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+<p>The type derives <code>Compare</code>, <code>Eq</code>, <code>Hash</code>, <code>Debug</code>, <code>FromJson</code>, <code>ToJson</code>.</p>
 <div class="member" id="valuetype-code" data-name="valuetype::code">
 <pre class="sig">pub fn ValueType::code(Self) -&gt; UInt32</pre>
 <p>The number the file stores for this kind of value.</p>
@@ -572,7 +1146,7 @@ another tool's has to agree on.</p>
 <li><code>V2</code></li>
 <li><code>V3</code></li>
 </ul>
-<p>The type derives <code>Eq</code>, <code>Debug</code>.</p>
+<p>The type derives <code>Compare</code>, <code>Eq</code>, <code>Hash</code>, <code>Debug</code>, <code>FromJson</code>, <code>ToJson</code>.</p>
 <div class="member" id="version-code" data-name="version::code">
 <pre class="sig">pub fn Version::code(Self) -&gt; UInt32</pre>
 <p>The number the file stores for this version.</p>
@@ -588,7 +1162,11 @@ another tool's has to agree on.</p>
 <pre class="sig">pub(all) struct VocabMeta {</pre>
 <ul class="variants">
 <li><code>model : String?</code></li>
+<li><code>pre : String?</code></li>
 <li><code>tokens : Array[String]</code></li>
+<li><code>scores : Array[Double]</code></li>
+<li><code>token_types : Array[Int32]</code></li>
+<li><code>merges : Array[String]</code></li>
 <li><code>bos_token_id : UInt64?</code></li>
 <li><code>eos_token_id : UInt64?</code></li>
 <li><code>chat_template : String?</code></li>
@@ -598,6 +1176,38 @@ another tool's has to agree on.</p>
 <pre class="sig">pub fn VocabMeta::from_meta(Meta) -&gt; Self</pre>
 <p>Extract tokenizer metadata from <code>meta</code>.</p>
 </div>
+<div class="member" id="vocabmeta-to_meta" data-name="vocabmeta::to_meta">
+<pre class="sig">pub fn VocabMeta::to_meta(Self, File) -&gt; Unit raise Refused</pre>
+<p>Write tokenizer metadata fields into <code>file</code>.</p>
+</div>
+</article>
+<article class="api-entry" data-track id="catalog" data-name="catalog">
+<h3><span class="kind">trait</span>Catalog</h3>
+<p>Unified read-only catalog contract shared by in-memory <code>File</code>, single-file
+<code>PagedFile</code>, in-memory <code>ShardGroup</code>, and lazy multi-shard <code>PagedShardReader</code>.</p>
+<pre class="sig">pub(open) trait Catalog {</pre>
+<ul class="variants">
+<li><code>fn meta(Self) -&gt; Meta</code></li>
+<li><code>fn tensor(Self, StringView) -&gt; Tensor?</code></li>
+<li><code>fn tensor_count(Self) -&gt; Int32</code></li>
+<li><code>fn tensors(Self) -&gt; ArrayView[Tensor]</code></li>
+<li><code>fn alignment(Self) -&gt; UInt32</code></li>
+<li><code>fn contains(Self, StringView) -&gt; Bool</code></li>
+</ul>
+</article>
+<article class="api-entry" data-track id="catalog" data-name="catalog">
+<h3><span class="kind">trait</span>Catalog</h3>
+<p>Unified read-only catalog contract shared by in-memory <code>File</code>, single-file
+<code>PagedFile</code>, in-memory <code>ShardGroup</code>, and lazy multi-shard <code>PagedShardReader</code>.</p>
+<pre class="sig">pub(open) trait Catalog {</pre>
+<ul class="variants">
+<li><code>fn meta(Self) -&gt; Meta</code></li>
+<li><code>fn tensor(Self, StringView) -&gt; Tensor?</code></li>
+<li><code>fn tensor_count(Self) -&gt; Int32</code></li>
+<li><code>fn tensors(Self) -&gt; ArrayView[Tensor]</code></li>
+<li><code>fn alignment(Self) -&gt; UInt32</code></li>
+<li><code>fn contains(Self, StringView) -&gt; Bool</code></li>
+</ul>
 </article>
         </div>
       </div>

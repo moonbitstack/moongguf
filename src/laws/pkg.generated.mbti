@@ -2,11 +2,21 @@
 package "moonbitstack/moongguf/laws"
 
 // Values
-pub fn align_32(Int32) -> Int32
+pub fn align_32_i64(Int64) -> Int64
 
-pub fn align_up(Int32, Int32) -> Int32
+pub fn align_idempotent_i64(Int64, Int64) -> Int64
 
-pub fn valid_span(Int32, Int32, Int32) -> Bool
+pub fn align_up_i64(Int64, Int64) -> Int64
+
+pub fn block_bytes_div_i64(Int64, Int64, Int64) -> Int64
+
+pub fn limit_budget_i64(Int64, Int64) -> Int64
+
+pub fn spans_disjoint_i64(Int64, Int64, Int64, Int64, Int64) -> Bool
+
+pub fn split_count_conserve_i64(Int64, Int64, Int64) -> Bool
+
+pub fn valid_span_i64(Int64, Int64, Int64) -> Bool
 
 // Errors
 

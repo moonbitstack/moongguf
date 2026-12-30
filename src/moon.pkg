@@ -7,4 +7,5 @@ import {
   "moonbitstack/moonvar/slice",
   "moonbitstack/moonjson",
   "moonbitstack/moonknob",
+  "moonbitstack/moonnum/fp",
 }

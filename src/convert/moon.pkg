@@ -1,0 +1,8 @@
+import {
+  "moonbitstack/moongguf",
+  "moonbitstack/moonsft",
+}
+
+import {
+  "moonbitstack/moonvar/slice",
+} for "test"

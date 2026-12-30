@@ -9,11 +9,23 @@ import {
 }
 
 // Values
+pub fn[C : Catalog] inspect_gguf(C) -> ModelSummary raise Refused
+
+pub fn inspect_shards(PagedShardReader) -> ModelSummary raise Refused
+
 pub fn is_gguf(BytesView) -> Bool
 
 pub let limits : Limits
 
 pub let magic : Bytes
+
+pub fn mx_scale_valid(Byte) -> Bool
+
+pub fn validate_block_stream(GgmlType, BytesView) -> BlockFault?
+
+pub fn validate_split_meta(Array[File]) -> Unit raise Refused
+
+pub fn write_sharded(meta~ : Meta, tensors~ : Array[(Tensor, BytesView)], max_shard_bytes~ : Int64, prefix~ : String, alignment? : UInt32, sink~ : (String, BytesView) -> Unit raise Refused) -> Array[ShardName] raise Refused
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -41,8 +53,10 @@ pub(all) suberror Refused {
   Absent(name~ : String)
   Short(name~ : String, want~ : Int64, got~ : Int64)
   Large(limit~ : Int32, got~ : Int64)
+  Exceeded(kind~ : String, limit~ : Int32, got~ : Int32)
   Empty
 }
+pub fn Refused::is_exceeded(Self) -> Bool
 pub fn Refused::output(Self, &Logger) -> Unit
 pub fn Refused::to_string(Self) -> String
 pub impl Show for Refused
@@ -57,11 +71,46 @@ pub(all) struct ArchMeta {
   head_count : UInt64?
   head_count_kv : UInt64?
   rope_freq_base : Double?
+  rope_scaling_type : String?
+  rope_scaling_factor : Double?
+  rope_orig_ctx_len : UInt64?
+  sliding_window : UInt64?
+  attention_layer_norm_rms_eps : Double?
+  qk_norm : Bool?
   expert_count : UInt64?
   expert_used_count : UInt64?
+  kv_lora_rank : UInt64?
+  q_lora_rank : UInt64?
+  qk_rope_head_dim : UInt64?
+  qk_nope_head_dim : UInt64?
+  v_head_dim : UInt64?
   ssm_state_size : UInt64?
 }
 pub fn ArchMeta::from_meta(Meta) -> Self?
+pub fn ArchMeta::to_meta(Self, File) -> Unit raise Refused
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BlockFault {
+  block_index : Int64
+  byte_offset : Int64
+  reason : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BlockLayout {
+  kind : GgmlType
+  block_size : Int32
+  bytes_per_block : Int32
+  scale_offset : Int32
+  scale_bytes : Int32
+  min_offset : Int32
+  min_bytes : Int32
+  quants_offset : Int32
+  quants_bytes : Int32
+  is_microscaling : Bool
+  is_ternary : Bool
+}
+pub fn BlockLayout::of(GgmlType) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ByteOrder {
@@ -86,6 +135,9 @@ type File
 pub fn File::add(Self, Tensor, BytesView) -> Unit raise Refused
 pub fn File::add_index(Self, Tensor) -> Unit raise Refused
 pub fn File::alignment(Self) -> UInt32
+#alias("_[_]")
+pub fn File::at(Self, StringView) -> Tensor?
+pub fn File::contains(Self, StringView) -> Bool
 pub fn File::data(Self, StringView) -> BytesView?
 pub fn File::data_start(Self) -> Int64 raise Refused
 pub fn File::encode(Self) -> Bytes raise Refused
@@ -93,6 +145,8 @@ pub fn File::encode_index(Self) -> Bytes raise Refused
 pub fn File::extent(Self, StringView) -> Extent raise Refused
 pub fn File::get(Self, StringView) -> Value?
 pub fn File::header(Self) -> Header
+pub fn File::iter(Self) -> Iter[Tensor]
+pub fn File::length(Self) -> Int32
 pub fn File::meta(Self) -> Meta
 pub fn File::new(alignment? : UInt32) -> Self
 pub fn File::order(Self) -> ByteOrder
@@ -107,8 +161,9 @@ pub fn File::to_json(Self) -> @json.Json
 pub fn File::to_json_string(Self, indent? : Int32) -> String
 pub fn File::version(Self) -> Version
 pub impl @json.ToJson for File
+pub impl Catalog for File
 
-#derive(Eq, @debug.Debug)
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum GgmlType {
   F32
   F16
@@ -146,6 +201,12 @@ pub(all) enum GgmlType {
   Q1_0
   Q2_0
   F8_E4M3
+  F8_E5M2
+  MXFP6_E2M3
+  MXFP6_E3M2
+  MXFP8_E4M3
+  MXFP8_E5M2
+  UE8M0
 }
 pub fn GgmlType::all() -> Array[Self]
 pub fn GgmlType::block_size(Self) -> Int32
@@ -155,6 +216,7 @@ pub fn GgmlType::is_quantized(Self) -> Bool
 pub fn GgmlType::name(Self) -> String
 pub fn GgmlType::of(UInt32) -> Self?
 pub fn GgmlType::row_bytes(Self, Int32) -> Int32
+pub fn GgmlType::storage_bytes(Self, Int64) -> Int64
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Header {
@@ -164,15 +226,38 @@ pub(all) struct Header {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ImatrixEntry {
+  name : String
+  sum_sq : Array[Float]
+  counts : Array[Float]
+  ncall : UInt32
+}
+
+pub struct ImatrixFile {
+  datasets : Array[String]
+  chunk_count : UInt32
+  entries : Array[ImatrixEntry]
+  index : Map[String, Int32]
+}
+pub fn ImatrixFile::add(Self, ImatrixEntry) -> Unit raise Refused
+pub fn ImatrixFile::encode(Self) -> Bytes raise Refused
+pub fn ImatrixFile::get(Self, StringView) -> ImatrixEntry?
+pub fn ImatrixFile::merge(Self, Self) -> Self raise Refused
+pub fn ImatrixFile::new(datasets? : Array[String], chunk_count? : UInt32) -> Self
+pub fn ImatrixFile::parse(BytesView, limits? : Limits) -> Self raise Refused
+
+#derive(Eq, @debug.Debug)
 pub(all) struct Limits {
   entries : Int32
   tensors : Int32
   text : Int32
   items : Int32
   depth : Int32
+  max_ndim : Int32
 }
+pub fn Limits::new(entries? : Int32, tensors? : Int32, text? : Int32, items? : Int32, depth? : Int32, max_ndim? : Int32) -> Self
 #callsite(autofill(loc))
-pub fn Limits::resolve(limits? : Self, entries? : Int32, tensors? : Int32, text? : Int32, items? : Int32, depth? : Int32, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self raise Refused
+pub fn Limits::resolve(limits? : Self, entries? : Int32, tensors? : Int32, text? : Int32, items? : Int32, depth? : Int32, max_ndim? : Int32, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self raise Refused
 
 #derive(Eq, @debug.Debug)
 pub(all) struct LoraMeta {
@@ -181,6 +266,7 @@ pub(all) struct LoraMeta {
   base_model : String?
 }
 pub fn LoraMeta::from_meta(Meta) -> Self
+pub fn LoraMeta::to_meta(Self, File) -> Unit raise Refused
 
 type Meta
 #alias("_[_]")
@@ -203,24 +289,78 @@ pub fn Meta::items(Self, StringView) -> Array[Value]?
 pub fn Meta::text(Self, StringView) -> String?
 pub fn Meta::uint(Self, StringView) -> UInt64?
 
+#derive(Eq, @debug.Debug)
+pub(all) struct ModelSummary {
+  tensor_count : Int32
+  total_params : Int64
+  total_bytes : Int64
+  bits_per_weight : Double
+  by_type : Map[String, Int64]
+  arch : String?
+  kv_bytes_per_token : Int64
+}
+pub fn ModelSummary::estimate_kv_bytes(Self, Int64, bytes_per_element? : Int32) -> Int64
+
 pub struct PagedFile {
   src : &@slice.ByteSource
   inner : File
 }
+pub fn PagedFile::alignment(Self) -> UInt32
+#alias("_[_]")
+pub fn PagedFile::at(Self, StringView) -> Tensor?
+pub fn PagedFile::contains(Self, StringView) -> Bool
 pub fn PagedFile::file(Self) -> File
+pub fn PagedFile::meta(Self) -> Meta
 pub fn PagedFile::open(&@slice.ByteSource, limits? : Limits, max_index_bytes? : Int32) -> Self raise Refused
 pub fn PagedFile::read_slice(Self, StringView, offset? : Int64, len~ : Int64) -> Bytes raise Refused
+pub fn PagedFile::read_slice_into(Self, StringView, offset? : Int64, @slice.MutByteSlice) -> Unit raise Refused
 pub fn PagedFile::read_tensor(Self, StringView) -> Bytes raise Refused
+pub fn PagedFile::read_tensor_into(Self, StringView, @slice.MutByteSlice) -> Unit raise Refused
 pub fn PagedFile::source_length(Self) -> Int64
+pub fn PagedFile::tensor_count(Self) -> Int32
+pub fn PagedFile::tensors(Self) -> ArrayView[Tensor]
+pub impl Catalog for PagedFile
+
+pub struct PagedShardReader {
+  shard_count : Int32
+  opener : (Int32) -> &@slice.ByteSource raise Refused
+  limits : Limits
+  loaded : Array[PagedFile?]
+  index : Map[String, Int32]
+  all_tensors : Array[Tensor]
+  mut next_to_load : Int32
+}
+pub fn PagedShardReader::alignment(Self) -> UInt32
+#alias("_[_]")
+pub fn PagedShardReader::at(Self, StringView) -> Tensor?
+pub fn PagedShardReader::contains(Self, StringView) -> Bool
+pub fn PagedShardReader::loaded_shards(Self) -> Int32
+pub fn PagedShardReader::locate(Self, StringView) -> (Int32, Tensor)?
+pub fn PagedShardReader::meta(Self) -> Meta
+pub fn PagedShardReader::open(Int32, (Int32) -> &@slice.ByteSource raise Refused, limits? : Limits) -> Self raise Refused
+pub fn PagedShardReader::read_slice(Self, StringView, offset? : Int64, len~ : Int64) -> Bytes raise Refused
+pub fn PagedShardReader::read_slice_into(Self, StringView, offset? : Int64, @slice.MutByteSlice) -> Unit raise Refused
+pub fn PagedShardReader::read_tensor(Self, StringView) -> Bytes raise Refused
+pub fn PagedShardReader::read_tensor_into(Self, StringView, @slice.MutByteSlice) -> Unit raise Refused
+pub fn PagedShardReader::shard_count(Self) -> Int32
+pub fn PagedShardReader::tensor_count(Self) -> Int32
+pub fn PagedShardReader::tensors(Self) -> ArrayView[Tensor]
+pub impl Catalog for PagedShardReader
 
 pub struct ShardGroup {
   shards : Array[File]
   index : Map[String, Int32]
+  all_tensors : Array[Tensor]
 }
+#alias("_[_]")
+pub fn ShardGroup::at(Self, StringView) -> Tensor?
+pub fn ShardGroup::contains(Self, StringView) -> Bool
 pub fn ShardGroup::data(Self, StringView) -> BytesView?
 pub fn ShardGroup::locate(Self, StringView) -> (Int32, Tensor)?
 pub fn ShardGroup::new(Array[File]) -> Self raise Refused
+pub fn ShardGroup::tensor(Self, StringView) -> Tensor?
 pub fn ShardGroup::tensor_count(Self) -> Int32
+pub impl Catalog for ShardGroup
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ShardName {
@@ -281,7 +421,7 @@ pub fn Value::to_json(Self) -> @json.Json
 pub fn Value::value_type(Self) -> ValueType
 pub impl @json.ToJson for Value
 
-#derive(Eq, @debug.Debug)
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum ValueType {
   UInt8
   Int8
@@ -301,7 +441,7 @@ pub fn ValueType::code(Self) -> UInt32
 pub fn ValueType::name(Self) -> String
 pub fn ValueType::of(UInt32) -> Self?
 
-#derive(Eq, @debug.Debug)
+#derive(Compare, Eq, Hash, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum Version {
   V1
   V2
@@ -313,13 +453,26 @@ pub fn Version::of(UInt32) -> Self?
 #derive(Eq, @debug.Debug)
 pub(all) struct VocabMeta {
   model : String?
+  pre : String?
   tokens : Array[String]
+  scores : Array[Double]
+  token_types : Array[Int32]
+  merges : Array[String]
   bos_token_id : UInt64?
   eos_token_id : UInt64?
   chat_template : String?
 }
 pub fn VocabMeta::from_meta(Meta) -> Self
+pub fn VocabMeta::to_meta(Self, File) -> Unit raise Refused
 
 // Type aliases
 
 // Traits
+pub(open) trait Catalog {
+  fn meta(Self) -> Meta
+  fn tensor(Self, StringView) -> Tensor?
+  fn tensor_count(Self) -> Int32
+  fn tensors(Self) -> ArrayView[Tensor]
+  fn alignment(Self) -> UInt32
+  fn contains(Self, StringView) -> Bool
+}

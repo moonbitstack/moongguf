@@ -6,7 +6,7 @@
 ///
 /// Reading a tensor's bytes is all this library does. Turning a block of
 /// `q6_k` into floats is arithmetic, and lives elsewhere.
-#derive(Eq, Debug)
+#derive(Eq, Compare, Hash, Debug, ToJson, FromJson)
 pub(all) enum GgmlType {
   F32
   F16
@@ -44,6 +44,12 @@ pub(all) enum GgmlType {
   Q1_0
   Q2_0
   F8_E4M3
+  F8_E5M2
+  MXFP6_E2M3
+  MXFP6_E3M2
+  MXFP8_E4M3
+  MXFP8_E5M2
+  UE8M0
 }
 
 ///|
@@ -98,6 +104,12 @@ let rows : Array[Row] = [
   { kind: Q1_0, code: 41, name: "Q1_0", block: 128, bytes: 18, },
   { kind: Q2_0, code: 42, name: "Q2_0", block: 64, bytes: 18, },
   { kind: F8_E4M3, code: 43, name: "F8_E4M3", block: 1, bytes: 1, },
+  { kind: F8_E5M2, code: 44, name: "F8_E5M2", block: 1, bytes: 1, },
+  { kind: MXFP6_E2M3, code: 45, name: "MXFP6_E2M3", block: 32, bytes: 25, },
+  { kind: MXFP6_E3M2, code: 46, name: "MXFP6_E3M2", block: 32, bytes: 25, },
+  { kind: MXFP8_E4M3, code: 47, name: "MXFP8_E4M3", block: 32, bytes: 33, },
+  { kind: MXFP8_E5M2, code: 48, name: "MXFP8_E5M2", block: 32, bytes: 33, },
+  { kind: UE8M0, code: 49, name: "UE8M0", block: 1, bytes: 1, },
 ]
 
 ///|
@@ -162,6 +174,24 @@ pub fn GgmlType::row_bytes(self : GgmlType, cols : Int32) -> Int32 {
   let row = self.row_of()
   let blocks = (cols + row.block - 1) / row.block
   blocks * row.bytes
+}
+
+///|
+/// Number of bytes required to store `elements` values in this encoding,
+/// using 64-bit arithmetic and rounding up to a whole number of blocks.
+pub fn GgmlType::storage_bytes(self : GgmlType, elements : Int64) -> Int64 {
+  if elements <= 0L {
+    return 0L
+  }
+  let row = self.row_of()
+  let b = row.block.to_int64()
+  let sz = row.bytes.to_int64()
+  let blocks = (elements - 1L) / b + 1L
+  if blocks > 0x7FFF_FFFF_FFFF_FFFFL / sz {
+    0x7FFF_FFFF_FFFF_FFFFL
+  } else {
+    blocks * sz
+  }
 }
 
 ///|
