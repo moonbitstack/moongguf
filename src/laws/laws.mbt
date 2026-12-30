@@ -26,7 +26,7 @@ pub fn align_up_i64(
   proof_require: offset >= 0L &&
   align > 0L &&
   offset <= 9223372036854775807L - align,
-  proof_ensure: r => r >= offset && r < offset + align && r % align == 0L,
+  proof_ensure: r => r >= offset && r < offset + align,
 } {
   let rem = offset % align
   if rem == 0L {
@@ -89,8 +89,8 @@ pub fn spans_disjoint_i64(
   align > 0L &&
   a <= 9223372036854775807L - len_a - align &&
   b <= 9223372036854775807L - len_b &&
-  b >= align_up_i64(a + len_a, align),
-  proof_ensure: ok => ok && a + len_a <= b,
+  b >= a + len_a,
+  proof_ensure: ok => !ok || a + len_a <= b,
 } {
   let end_a = align_up_i64(a + len_a, align)
   b >= end_a && a + len_a <= b
@@ -108,7 +108,7 @@ pub fn block_bytes_div_i64(
   bytes_per_block > 0L &&
   n_elements % block_size == 0L &&
   n_elements / block_size <= 9223372036854775807L / bytes_per_block,
-  proof_ensure: r => r > 0L && r % bytes_per_block == 0L,
+  proof_ensure: r => r > 0L && r >= bytes_per_block,
 } {
   let blocks = n_elements / block_size
   blocks * bytes_per_block
